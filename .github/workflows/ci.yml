@@ -139,6 +139,8 @@ jobs:
           format: sarif
           output: trivy.sarif
           severity: HIGH,CRITICAL
+          # Without this, sarif output drops the severity filter and the gate trips on LOW/MEDIUM too.
+          limit-severities-for-sarif: true
           ignore-unfixed: true
           exit-code: "1"
       - name: Upload Trivy SARIF
