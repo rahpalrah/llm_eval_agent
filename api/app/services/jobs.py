@@ -5,8 +5,9 @@ from __future__ import annotations
 import logging
 import os
 import socket
-from datetime import datetime, timedelta, timezone
-from typing import Any, Callable
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from app import db
 
@@ -23,6 +24,7 @@ def handler(kind: str):
     def deco(fn: Handler) -> Handler:
         HANDLERS[kind] = fn
         return fn
+
     return deco
 
 
@@ -30,8 +32,14 @@ def worker_id() -> str:
     return f"{socket.gethostname()}:{os.getpid()}"
 
 
-def enqueue(conn, kind: str, payload: dict | None = None, project_id: Any = None,
-            run_after: datetime | None = None, dedupe_key: str | None = None) -> str | None:
+def enqueue(
+    conn,
+    kind: str,
+    payload: dict | None = None,
+    project_id: Any = None,
+    run_after: datetime | None = None,
+    dedupe_key: str | None = None,
+) -> str | None:
     """Transactional enqueue (pass the caller's conn). Returns job id, or None if deduped."""
     row = conn.execute(
         "INSERT INTO jobs (project_id, kind, payload, run_after, dedupe_key) "
@@ -50,26 +58,38 @@ def claim(worker: str) -> dict | None:
     with db.tx() as conn:
         conn.execute(
             "UPDATE jobs SET status='queued', locked_by=NULL, locked_at=NULL "
-            "WHERE status='running' AND locked_at < now() - make_interval(secs => %s)", (LOCK_TIMEOUT_S,))
+            "WHERE status='running' AND locked_at < now() - make_interval(secs => %s)",
+            (LOCK_TIMEOUT_S,),
+        )
         return conn.execute(
             """UPDATE jobs SET status='running', locked_by=%s, locked_at=now(), attempts=attempts+1
                WHERE id = (SELECT id FROM jobs WHERE status='queued' AND run_after <= now()
                            ORDER BY run_after, created_at FOR UPDATE SKIP LOCKED LIMIT 1)
-               RETURNING *""", (worker,)).fetchone()
+               RETURNING *""",
+            (worker,),
+        ).fetchone()
 
 
 def finish(job: dict, error: str | None = None) -> None:
     with db.tx() as conn:
         if error is None:
-            conn.execute("UPDATE jobs SET status='succeeded', error=NULL, finished_at=now(), "
-                         "locked_by=NULL, locked_at=NULL WHERE id=%s", (job["id"],))
+            conn.execute(
+                "UPDATE jobs SET status='succeeded', error=NULL, finished_at=now(), "
+                "locked_by=NULL, locked_at=NULL WHERE id=%s",
+                (job["id"],),
+            )
         elif job["attempts"] >= MAX_ATTEMPTS:
-            conn.execute("UPDATE jobs SET status='failed', error=%s, finished_at=now(), "
-                         "locked_by=NULL, locked_at=NULL WHERE id=%s", (error[:2000], job["id"]))
+            conn.execute(
+                "UPDATE jobs SET status='failed', error=%s, finished_at=now(), "
+                "locked_by=NULL, locked_at=NULL WHERE id=%s",
+                (error[:2000], job["id"]),
+            )
         else:
-            conn.execute("UPDATE jobs SET status='queued', error=%s, locked_by=NULL, locked_at=NULL, "
-                         "run_after=now() + make_interval(secs => %s) WHERE id=%s",
-                         (error[:2000], backoff_seconds(job["attempts"]), job["id"]))
+            conn.execute(
+                "UPDATE jobs SET status='queued', error=%s, locked_by=NULL, locked_at=NULL, "
+                "run_after=now() + make_interval(secs => %s) WHERE id=%s",
+                (error[:2000], backoff_seconds(job["attempts"]), job["id"]),
+            )
 
 
 def process_one(worker: str | None = None) -> bool:
@@ -99,7 +119,7 @@ def process_all(limit: int = 1000, worker: str | None = None) -> int:
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def schedule_cron(now: datetime | None = None) -> int:
@@ -109,14 +129,22 @@ def schedule_cron(now: datetime | None = None) -> int:
     iso = now.isocalendar()
     week = f"{iso[0]}-W{iso[1]:02d}"
     midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    plans = [("l6.advisor", day, midnight + timedelta(hours=2)),     # nightly
-             ("l6.learner", day, midnight + timedelta(hours=4)),     # daily
-             ("l6.watch", week, midnight + timedelta(hours=5))]      # weekly
+    plans = [
+        ("l6.advisor", day, midnight + timedelta(hours=2)),  # nightly
+        ("l6.learner", day, midnight + timedelta(hours=4)),  # daily
+        ("l6.watch", week, midnight + timedelta(hours=5)),
+    ]  # weekly
     created = 0
     with db.tx() as conn:
         for p in conn.execute("SELECT id FROM projects").fetchall():
             for kind, period, due in plans:
-                if enqueue(conn, kind, {"scheduled": True, "period": period}, p["id"],
-                           run_after=due, dedupe_key=f"{kind}:{p['id']}:{period}"):
+                if enqueue(
+                    conn,
+                    kind,
+                    {"scheduled": True, "period": period},
+                    p["id"],
+                    run_after=due,
+                    dedupe_key=f"{kind}:{p['id']}:{period}",
+                ):
                     created += 1
     return created

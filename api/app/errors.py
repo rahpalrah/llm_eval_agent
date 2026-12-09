@@ -10,14 +10,29 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 log = logging.getLogger("evalplane")
 
 _CODES = {
-    400: "bad_request", 401: "unauthorized", 403: "forbidden", 404: "not_found", 405: "method_not_allowed",
-    409: "conflict", 413: "payload_too_large", 422: "validation_error", 429: "rate_limited",
+    400: "bad_request",
+    401: "unauthorized",
+    403: "forbidden",
+    404: "not_found",
+    405: "method_not_allowed",
+    409: "conflict",
+    413: "payload_too_large",
+    422: "validation_error",
+    429: "rate_limited",
 }
 
 
 class ApiError(Exception):
-    def __init__(self, status: int, code: str, message: str, details=None, headers: dict | None = None):
-        self.status, self.code, self.message, self.details, self.headers = status, code, message, details, headers
+    def __init__(
+        self, status: int, code: str, message: str, details=None, headers: dict | None = None
+    ):
+        self.status, self.code, self.message, self.details, self.headers = (
+            status,
+            code,
+            message,
+            details,
+            headers,
+        )
         super().__init__(message)
 
 
@@ -29,12 +44,16 @@ def forbidden(message: str, code: str = "forbidden", details=None) -> ApiError:
     return ApiError(403, code, message, details)
 
 
-def envelope(status: int, code: str, message: str, details=None, headers=None, request_id: str | None = None):
+def envelope(
+    status: int, code: str, message: str, details=None, headers=None, request_id: str | None = None
+):
     headers = dict(headers or {})
     if request_id:
         headers["X-Request-ID"] = request_id
     return JSONResponse(
-        {"error": {"code": code, "message": message, "details": details}}, status_code=status, headers=headers
+        {"error": {"code": code, "message": message, "details": details}},
+        status_code=status,
+        headers=headers,
     )
 
 
@@ -48,8 +67,14 @@ def install(app: FastAPI) -> None:
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(request: Request, exc: StarletteHTTPException):
-        return envelope(exc.status_code, _CODES.get(exc.status_code, "error"), str(exc.detail), None,
-                        getattr(exc, "headers", None), rid(request))
+        return envelope(
+            exc.status_code,
+            _CODES.get(exc.status_code, "error"),
+            str(exc.detail),
+            None,
+            getattr(exc, "headers", None),
+            rid(request),
+        )
 
     @app.exception_handler(RequestValidationError)
     async def _val(request: Request, exc: RequestValidationError):
@@ -57,7 +82,9 @@ def install(app: FastAPI) -> None:
             {"loc": [str(x) for x in e.get("loc", [])], "msg": e.get("msg"), "type": e.get("type")}
             for e in exc.errors()
         ]
-        return envelope(422, "validation_error", "Request validation failed", details, None, rid(request))
+        return envelope(
+            422, "validation_error", "Request validation failed", details, None, rid(request)
+        )
 
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception):

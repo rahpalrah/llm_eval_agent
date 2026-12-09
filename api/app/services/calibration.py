@@ -18,7 +18,13 @@ DEFAULT_TARGETS = {"kappa": 0.6, "tpr": 0.8, "tnr": 0.8}
 
 def assign_split(item_ref: dict) -> str:
     """Deterministic 40/30/30 train/dev/test split so re-labelling never leaks across splits."""
-    h = int(hashlib.sha256(json.dumps(item_ref, sort_keys=True, default=str).encode()).hexdigest(), 16) % 10
+    h = (
+        int(
+            hashlib.sha256(json.dumps(item_ref, sort_keys=True, default=str).encode()).hexdigest(),
+            16,
+        )
+        % 10
+    )
     return "train" if h < 4 else "dev" if h < 7 else "test"
 
 
@@ -26,8 +32,10 @@ def resolve_item_ref(conn, project_id, ref: dict) -> tuple[dict, dict]:
     if "case" in ref and "observation" in ref:
         return {**ref["case"]}, {**ref["observation"]}
     if ref.get("trace_id"):
-        t = conn.execute("SELECT * FROM traces WHERE project_id=%s AND (id::text=%s OR trace_id=%s)",
-                         (project_id, str(ref["trace_id"]), str(ref["trace_id"]))).fetchone()
+        t = conn.execute(
+            "SELECT * FROM traces WHERE project_id=%s AND (id::text=%s OR trace_id=%s)",
+            (project_id, str(ref["trace_id"]), str(ref["trace_id"])),
+        ).fetchone()
         if not t:
             raise LookupError(f"trace {ref['trace_id']} not found")
         return trace_to_case_obs(t)
@@ -37,12 +45,23 @@ def resolve_item_ref(conn, project_id, ref: dict) -> tuple[dict, dict]:
             "JOIN dataset_items i ON i.id=o.item_id JOIN dataset_versions v ON v.id=i.dataset_version_id "
             "JOIN datasets d ON d.id=v.dataset_id "
             "WHERE o.project_id=%s AND o.run_id=%s AND o.item_id=%s AND o.epoch=%s",
-            (project_id, ref["run_id"], ref["item_id"], int(ref.get("epoch", 0)))).fetchone()
+            (project_id, ref["run_id"], ref["item_id"], int(ref.get("epoch", 0))),
+        ).fetchone()
         if not row or row["sealed"]:
             raise LookupError("run observation not found")
-        return ({"id": row["external_id"], "input": row["input"], "reference": row["reference"],
-                 "context": row["context"], "metadata": row["metadata"]}, row["observation"])
-    raise ValueError("item_ref must contain {trace_id}, {run_id,item_id[,epoch]} or {case, observation}")
+        return (
+            {
+                "id": row["external_id"],
+                "input": row["input"],
+                "reference": row["reference"],
+                "context": row["context"],
+                "metadata": row["metadata"],
+            },
+            row["observation"],
+        )
+    raise ValueError(
+        "item_ref must contain {trace_id}, {run_id,item_id[,epoch]} or {case, observation}"
+    )
 
 
 def _num(x: Any) -> float | None:
@@ -52,14 +71,24 @@ def _num(x: Any) -> float | None:
 def calibrate(project_id, evaluator_id, split: str, targets: dict | None) -> dict:
     targets = {**DEFAULT_TARGETS, **(targets or {})}
     with db.tx() as conn:
-        ev = conn.execute("SELECT * FROM evaluators WHERE project_id=%s AND id=%s", (project_id, evaluator_id)).fetchone()
+        ev = conn.execute(
+            "SELECT * FROM evaluators WHERE project_id=%s AND id=%s", (project_id, evaluator_id)
+        ).fetchone()
         if not ev:
             raise LookupError("evaluator not found")
         labels = conn.execute(
             "SELECT * FROM calibration_labels WHERE project_id=%s AND split=%s AND ("
             " evaluator_id IN (SELECT id FROM evaluators WHERE project_id=%s AND name=%s)"
             " OR (%s::uuid IS NOT NULL AND failure_mode_id = %s::uuid))",
-            (project_id, split, project_id, ev["name"], ev["failure_mode_id"], ev["failure_mode_id"])).fetchall()
+            (
+                project_id,
+                split,
+                project_id,
+                ev["name"],
+                ev["failure_mode_id"],
+                ev["failure_mode_id"],
+            ),
+        ).fetchall()
         resolved = []
         for lab in labels:
             try:
@@ -67,7 +96,11 @@ def calibrate(project_id, evaluator_id, split: str, targets: dict | None) -> dic
             except (LookupError, ValueError):
                 resolved.append((lab, None, None))
     if not labels:
-        raise ApiError(422, "no_labels", f"No human labels in split '{split}' for this evaluator or its failure mode")
+        raise ApiError(
+            422,
+            "no_labels",
+            f"No human labels in split '{split}' for this evaluator or its failure mode",
+        )
     evaluator = ea.build(ea.spec_from_row(ev))
     ctx = ea.make_context()
     pairs, errors, unresolved = [], 0, 0
@@ -81,19 +114,32 @@ def calibrate(project_id, evaluator_id, split: str, targets: dict | None) -> dic
         else:
             errors += 1
     if not pairs:
-        raise ApiError(422, "no_usable_labels", "No labelled item could be evaluated",
-                       {"errors": errors, "unresolved": unresolved})
+        raise ApiError(
+            422,
+            "no_usable_labels",
+            "No labelled item could be evaluated",
+            {"errors": errors, "unresolved": unresolved},
+        )
     metrics = ea.evaluate_judge(pairs)
-    metrics = {k: (_num(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v) for k, v in metrics.items()}
+    metrics = {
+        k: (_num(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v)
+        for k, v in metrics.items()
+    }
     metrics.update({"n_labels": len(labels), "n_errors": errors, "n_unresolved": unresolved})
-    passed = (metrics.get("kappa") is not None and metrics["kappa"] >= targets["kappa"]
-              and metrics.get("tpr") is not None and metrics["tpr"] >= targets["tpr"]
-              and metrics.get("tnr") is not None and metrics["tnr"] >= targets["tnr"])
+    passed = (
+        metrics.get("kappa") is not None
+        and metrics["kappa"] >= targets["kappa"]
+        and metrics.get("tpr") is not None
+        and metrics["tpr"] >= targets["tpr"]
+        and metrics.get("tnr") is not None
+        and metrics["tnr"] >= targets["tnr"]
+    )
     with db.tx() as conn:
         row = conn.execute(
             "INSERT INTO calibrations (project_id, evaluator_id, evaluator_version, split, metrics, passed, targets) "
             "VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING *",
-            (project_id, evaluator_id, ev["version"], split, db.J(metrics), passed, db.J(targets))).fetchone()
+            (project_id, evaluator_id, ev["version"], split, db.J(metrics), passed, db.J(targets)),
+        ).fetchone()
     return row
 
 

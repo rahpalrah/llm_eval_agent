@@ -2,7 +2,8 @@
 
 import hashlib
 import json
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from fastapi import Depends, Header
 from fastapi.encoders import jsonable_encoder
@@ -35,26 +36,39 @@ class Idem:
                 (principal.project_id, self.key),
             )
             if row["request_hash"] != req_hash:
-                raise ApiError(422, "idempotency_conflict",
-                               "Idempotency-Key was already used with a different request")
+                raise ApiError(
+                    422,
+                    "idempotency_conflict",
+                    "Idempotency-Key was already used with a different request",
+                )
             if row["response"] is None:
-                raise ApiError(409, "idempotency_in_progress", "A request with this key is in progress")
+                raise ApiError(
+                    409, "idempotency_in_progress", "A request with this key is in progress"
+                )
             return row["response"]
         try:
             result = fn()
         except Exception:
-            db.execute("DELETE FROM idempotency_keys WHERE project_id=%s AND key=%s",
-                       (principal.project_id, self.key))
+            db.execute(
+                "DELETE FROM idempotency_keys WHERE project_id=%s AND key=%s",
+                (principal.project_id, self.key),
+            )
             raise
         stored = jsonable_encoder(result)
-        db.execute("UPDATE idempotency_keys SET response=%s, status_code=200 WHERE project_id=%s AND key=%s",
-                   (db.J(stored), principal.project_id, self.key))
+        db.execute(
+            "UPDATE idempotency_keys SET response=%s, status_code=200 WHERE project_id=%s AND key=%s",
+            (db.J(stored), principal.project_id, self.key),
+        )
         return stored
 
 
-def idem_dep(idempotency_key: str | None = Header(
-        default=None, alias="Idempotency-Key",
-        description="Repeat-safe writes: the same key and body replays the first response.")) -> Idem:
+def idem_dep(
+    idempotency_key: str | None = Header(
+        default=None,
+        alias="Idempotency-Key",
+        description="Repeat-safe writes: the same key and body replays the first response.",
+    ),
+) -> Idem:
     return Idem(idempotency_key)
 
 

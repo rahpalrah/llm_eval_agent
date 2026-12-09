@@ -12,6 +12,7 @@ Contract assumptions (docs/ARCHITECTURE.md): dataset items are created with `ext
 `observations` are [{item_id|external_id, epoch, observation:{output}}]. Resource IDs are read from the
 response `id` field; the dataset version from `version`.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -75,7 +76,9 @@ def expect(status: int, body, ok=(200, 201, 202)):
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     p.add_argument("--base-url", default=os.environ.get("EVALPLANE_BASE_URL"))
     p.add_argument("--api-key", default=os.environ.get("EVALPLANE_API_KEY"))
     p.add_argument("--timeout", type=float, default=20.0)
@@ -98,7 +101,11 @@ def main() -> int:
     @step("openapi loads")
     def _openapi():
         spec = expect(*c.call("GET", "/openapi.json", auth=False))
-        if not isinstance(spec, dict) or "paths" not in spec or not any(k.startswith("/v1/") for k in spec["paths"]):
+        if (
+            not isinstance(spec, dict)
+            or "paths" not in spec
+            or not any(k.startswith("/v1/") for k in spec["paths"])
+        ):
             raise AssertionError("OpenAPI document has no /v1 paths")
         return f"({len(spec['paths'])} paths)"
 
@@ -113,16 +120,27 @@ def main() -> int:
     def _dataset():
         ds = expect(*c.call("POST", "/v1/datasets", {"name": f"smoke-{tag}", "kind": "golden"}))
         ctx["dataset_id"] = ds["id"]
-        items = [{"external_id": f"q{i}", "input": f"What is {i}+{i}?", "reference": str(i + i)} for i in range(1, 4)]
+        items = [
+            {"external_id": f"q{i}", "input": f"What is {i}+{i}?", "reference": str(i + i)}
+            for i in range(1, 4)
+        ]
         res = expect(*c.call("POST", f"/v1/datasets/{ds['id']}/items", {"items": items}))
-        version = (res or {}).get("version") or (res or {}).get("dataset_version", {}).get("version") or 1
+        version = (
+            (res or {}).get("version") or (res or {}).get("dataset_version", {}).get("version") or 1
+        )
         ctx["version"] = version
         expect(*c.call("POST", f"/v1/datasets/{ds['id']}/versions/{version}/freeze", {}))
         return f"(dataset {ds['id']} v{version})"
 
     @step("create L1 evaluator")
     def _evaluator():
-        ev = expect(*c.call("POST", "/v1/evaluators", {"name": f"exact-{tag}", "type": "l1.exact_match", "params": {}}))
+        ev = expect(
+            *c.call(
+                "POST",
+                "/v1/evaluators",
+                {"name": f"exact-{tag}", "type": "l1.exact_match", "params": {}},
+            )
+        )
         ctx["evaluator_id"] = ev["id"]
 
     def make_run(label: str, wrong: bool) -> str:
@@ -179,7 +197,11 @@ def main() -> int:
             *c.call(
                 "POST",
                 "/v1/gates/evaluate",
-                {"candidate_run_id": ctx["candidate"], "baseline_run_id": ctx["baseline"], "policy": policy},
+                {
+                    "candidate_run_id": ctx["candidate"],
+                    "baseline_run_id": ctx["baseline"],
+                    "policy": policy,
+                },
             )
         )
         decision = d.get("decision", d)

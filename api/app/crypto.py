@@ -31,4 +31,6 @@ def decrypt(token: str) -> str:
     try:
         return _fernet().decrypt(token.encode()).decode()
     except InvalidToken as exc:
-        raise ValueError("secret cannot be decrypted with the configured EVALPLANE_SECRET_KEY") from exc
+        raise ValueError(
+            "secret cannot be decrypted with the configured EVALPLANE_SECRET_KEY"
+        ) from exc

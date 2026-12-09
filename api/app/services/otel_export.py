@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Iterable
+from collections.abc import Iterable
 
 import httpx
 
@@ -26,15 +26,25 @@ def _attr(key: str, value) -> dict:
     return {"key": key, "value": v}
 
 
-def build_record(result: dict, trace_id: str | None, span_id: str | None, ts_ns: int | None = None) -> dict:
-    attrs = [_attr("event.name", EVENT_NAME), _attr("gen_ai.evaluation.name", result["evaluator"]),
-             _attr("gen_ai.evaluation.score.label", result["label"])]
+def build_record(
+    result: dict, trace_id: str | None, span_id: str | None, ts_ns: int | None = None
+) -> dict:
+    attrs = [
+        _attr("event.name", EVENT_NAME),
+        _attr("gen_ai.evaluation.name", result["evaluator"]),
+        _attr("gen_ai.evaluation.score.label", result["label"]),
+    ]
     if result.get("score") is not None:
         attrs.append(_attr("gen_ai.evaluation.score.value", float(result["score"])))
     if result.get("explanation"):
         attrs.append(_attr("gen_ai.evaluation.explanation", result["explanation"][:2000]))
-    rec = {"timeUnixNano": str(ts_ns or time.time_ns()), "severityNumber": 9, "severityText": "INFO",
-           "body": {"stringValue": EVENT_NAME}, "attributes": attrs}
+    rec = {
+        "timeUnixNano": str(ts_ns or time.time_ns()),
+        "severityNumber": 9,
+        "severityText": "INFO",
+        "body": {"stringValue": EVENT_NAME},
+        "attributes": attrs,
+    }
     if trace_id:
         rec["traceId"] = trace_id
     if span_id:
@@ -43,10 +53,19 @@ def build_record(result: dict, trace_id: str | None, span_id: str | None, ts_ns:
 
 
 def build_payload(records: Iterable[dict]) -> dict:
-    return {"resourceLogs": [{
-        "resource": {"attributes": [_attr("service.name", "evalplane")]},
-        "scopeLogs": [{"scope": {"name": "evalplane.evaluation", "version": "1"},
-                       "logRecords": list(records)}]}]}
+    return {
+        "resourceLogs": [
+            {
+                "resource": {"attributes": [_attr("service.name", "evalplane")]},
+                "scopeLogs": [
+                    {
+                        "scope": {"name": "evalplane.evaluation", "version": "1"},
+                        "logRecords": list(records),
+                    }
+                ],
+            }
+        ]
+    }
 
 
 def _ids(trace_id: str | None, span_id: str | None) -> tuple[str | None, str | None]:
@@ -63,8 +82,9 @@ def _hex(v: str) -> bool:
         return False
 
 
-def export_results(items: list[tuple[dict, str | None, str | None]],
-                   transport: httpx.BaseTransport | None = None) -> int:
+def export_results(
+    items: list[tuple[dict, str | None, str | None]], transport: httpx.BaseTransport | None = None
+) -> int:
     """items: [(result_dict, trace_id_hex, span_id_hex)]. Returns records sent (0 if disabled/failed)."""
     endpoint = get_settings().otel_endpoint
     if not endpoint or not items:
@@ -74,7 +94,7 @@ def export_results(items: list[tuple[dict, str | None, str | None]],
     try:
         with httpx.Client(timeout=5.0, transport=transport) as client:
             for i in range(0, len(items), 200):
-                recs = [build_record(r, *_ids(t, s)) for r, t, s in items[i:i + 200]]
+                recs = [build_record(r, *_ids(t, s)) for r, t, s in items[i : i + 200]]
                 resp = client.post(url, json=build_payload(recs))
                 if resp.status_code < 300:
                     sent += len(recs)

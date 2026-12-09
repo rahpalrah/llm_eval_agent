@@ -38,7 +38,9 @@ def matches(filters: dict, trace: dict) -> bool:
     for k, v in (filters.get("attributes") or {}).items():
         if attrs.get(k) != v:
             return False
-    if filters.get("has_error") is not None and bool(attrs.get("has_error")) != bool(filters["has_error"]):
+    if filters.get("has_error") is not None and bool(attrs.get("has_error")) != bool(
+        filters["has_error"]
+    ):
         return False
     return True
 
@@ -46,7 +48,9 @@ def matches(filters: dict, trace: dict) -> bool:
 def queue(conn, project_id, trace_id, reason: str, priority: int) -> bool:
     row = conn.execute(
         "INSERT INTO annotation_queue (project_id, trace_id, reason, priority) VALUES (%s,%s,%s,%s) "
-        "ON CONFLICT DO NOTHING RETURNING id", (project_id, trace_id, reason, priority)).fetchone()
+        "ON CONFLICT DO NOTHING RETURNING id",
+        (project_id, trace_id, reason, priority),
+    ).fetchone()
     return bool(row)
 
 
@@ -64,12 +68,18 @@ def on_feedback(conn, project_id, trace: dict) -> list[str]:
         queue(conn, project_id, trace["id"], "negative_feedback", 8)
         reasons.append("negative_feedback")
     if reasons:
-        rules = conn.execute("SELECT * FROM online_rules WHERE project_id=%s AND enabled", (project_id,)).fetchall()
+        rules = conn.execute(
+            "SELECT * FROM online_rules WHERE project_id=%s AND enabled", (project_id,)
+        ).fetchall()
         evs = _rule_evaluators(rules)
         if evs:
-            jobs.enqueue(conn, "online.evaluate", {"trace_id": str(trace["id"]), "evaluator_ids": evs,
-                                                   "reasons": reasons}, project_id,
-                         dedupe_key=f"online.fb:{trace['id']}:{','.join(reasons)}")
+            jobs.enqueue(
+                conn,
+                "online.evaluate",
+                {"trace_id": str(trace["id"]), "evaluator_ids": evs, "reasons": reasons},
+                project_id,
+                dedupe_key=f"online.fb:{trace['id']}:{','.join(reasons)}",
+            )
     return reasons
 
 
@@ -77,15 +87,22 @@ def process_new_traces(limit: int = 500, rng: Any = None) -> dict:
     rng = rng or random.SystemRandom()
     stats = {"seen": 0, "evaluate": 0, "queued": 0}
     with db.tx() as conn:
-        traces = conn.execute("SELECT * FROM traces WHERE sampled_at IS NULL ORDER BY created_at "
-                              "LIMIT %s FOR UPDATE SKIP LOCKED", (limit,)).fetchall()
+        traces = conn.execute(
+            "SELECT * FROM traces WHERE sampled_at IS NULL ORDER BY created_at "
+            "LIMIT %s FOR UPDATE SKIP LOCKED",
+            (limit,),
+        ).fetchall()
         rules_by_project: dict[Any, list[dict]] = defaultdict(list)
         settings: dict[Any, dict] = {}
         pids = list({t["project_id"] for t in traces})
         if pids:
-            for r in conn.execute("SELECT * FROM online_rules WHERE project_id = ANY(%s::uuid[]) AND enabled", (pids,)):
+            for r in conn.execute(
+                "SELECT * FROM online_rules WHERE project_id = ANY(%s::uuid[]) AND enabled", (pids,)
+            ):
                 rules_by_project[r["project_id"]].append(r)
-            for p in conn.execute("SELECT id, settings FROM projects WHERE id = ANY(%s::uuid[])", (pids,)):
+            for p in conn.execute(
+                "SELECT id, settings FROM projects WHERE id = ANY(%s::uuid[])", (pids,)
+            ):
                 settings[p["id"]] = p["settings"] or {}
         for t in traces:
             stats["seen"] += 1
@@ -100,11 +117,22 @@ def process_new_traces(limit: int = 500, rng: Any = None) -> dict:
                 picked = [r for r in rules if rng.random() < r["sample_rate"]]
                 ev_ids = _rule_evaluators(picked)
             if ev_ids:
-                jobs.enqueue(conn, "online.evaluate", {"trace_id": str(t["id"]), "evaluator_ids": ev_ids,
-                                                       "reasons": reasons or ["random"]}, pid,
-                             dedupe_key=f"online:{t['id']}")
+                jobs.enqueue(
+                    conn,
+                    "online.evaluate",
+                    {
+                        "trace_id": str(t["id"]),
+                        "evaluator_ids": ev_ids,
+                        "reasons": reasons or ["random"],
+                    },
+                    pid,
+                    dedupe_key=f"online:{t['id']}",
+                )
                 stats["evaluate"] += 1
-            share = max(RANDOM_ANNOTATION_SHARE, float(settings.get(pid, {}).get("annotation_random_rate", 0)))
+            share = max(
+                RANDOM_ANNOTATION_SHARE,
+                float(settings.get(pid, {}).get("annotation_random_rate", 0)),
+            )
             if is_flagged(fb):
                 stats["queued"] += queue(conn, pid, t["id"], "flagged", 10)
             if is_negative(fb):
@@ -120,8 +148,11 @@ def evaluate_trace(payload: dict) -> int:
         t = conn.execute("SELECT * FROM traces WHERE id=%s", (payload["trace_id"],)).fetchone()
         if not t:
             return 0
-        rows = conn.execute("SELECT * FROM evaluators WHERE project_id=%s AND id = ANY(%s::uuid[]) "
-                            "AND status <> 'retired'", (t["project_id"], payload.get("evaluator_ids", []))).fetchall()
+        rows = conn.execute(
+            "SELECT * FROM evaluators WHERE project_id=%s AND id = ANY(%s::uuid[]) "
+            "AND status <> 'retired'",
+            (t["project_id"], payload.get("evaluator_ids", [])),
+        ).fetchall()
     built = []
     for row in rows:
         try:
@@ -135,15 +166,33 @@ def evaluate_trace(payload: dict) -> int:
     if not built:
         return 0
     case_d, obs_d = trace_to_case_obs(t)
-    results = ea.run_cascade(built, ea.make_case(case_d), ea.make_observation(obs_d), ea.make_context(), False)
+    results = ea.run_cascade(
+        built, ea.make_case(case_d), ea.make_observation(obs_d), ea.make_context(), False
+    )
     with db.tx() as conn:
-        conn.execute("DELETE FROM eval_results WHERE trace_id=%s AND run_id IS NULL AND evaluator_id = ANY(%s::uuid[])",
-                     (t["id"], [r["id"] for r, _ in results]))
+        conn.execute(
+            "DELETE FROM eval_results WHERE trace_id=%s AND run_id IS NULL AND evaluator_id = ANY(%s::uuid[])",
+            (t["id"], [r["id"] for r, _ in results]),
+        )
         conn.cursor().executemany(
             "INSERT INTO eval_results (project_id, trace_id, evaluator_id, label, score, explanation, gating, "
             "cost_usd, latency_ms, metadata) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-            [(t["project_id"], t["id"], row["id"], res["label"], res["score"], res["explanation"], res["gating"],
-              res["cost_usd"], res["latency_ms"], db.J(jsonable_encoder(res["metadata"]))) for row, res in results])
+            [
+                (
+                    t["project_id"],
+                    t["id"],
+                    row["id"],
+                    res["label"],
+                    res["score"],
+                    res["explanation"],
+                    res["gating"],
+                    res["cost_usd"],
+                    res["latency_ms"],
+                    db.J(jsonable_encoder(res["metadata"])),
+                )
+                for row, res in results
+            ],
+        )
     span = (t["root_span"] or {}).get("span_id")
     otel_export.export_results([(res, t["trace_id"], span) for _, res in results])
     return len(results)

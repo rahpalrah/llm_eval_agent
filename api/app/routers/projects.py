@@ -12,45 +12,75 @@ from app.services import target_client
 router = APIRouter(prefix="/v1", tags=["Projects"], responses=COMMON_RESPONSES)
 
 
-@router.post("/projects", response_model=schemas.ProjectCreated, status_code=201,
-             summary="Create a project and its first admin key (bootstrap token)",
-             responses={401: {"description": "Bootstrap token missing or wrong"}})
-def create_project(body: schemas.ProjectCreate,
-                   authorization: Annotated[str | None, Header()] = None,
-                   x_bootstrap_token: Annotated[str | None, Header()] = None):
-    presented = x_bootstrap_token or (authorization[7:].strip() if authorization and authorization.lower().startswith("bearer ") else None)
+@router.post(
+    "/projects",
+    response_model=schemas.ProjectCreated,
+    status_code=201,
+    summary="Create a project and its first admin key (bootstrap token)",
+    responses={401: {"description": "Bootstrap token missing or wrong"}},
+)
+def create_project(
+    body: schemas.ProjectCreate,
+    authorization: Annotated[str | None, Header()] = None,
+    x_bootstrap_token: Annotated[str | None, Header()] = None,
+):
+    presented = x_bootstrap_token or (
+        authorization[7:].strip()
+        if authorization and authorization.lower().startswith("bearer ")
+        else None
+    )
     if not auth.bootstrap_ok(presented):
-        raise ApiError(401, "unauthorized", "Valid EVALPLANE_BOOTSTRAP_TOKEN required",
-                       headers={"WWW-Authenticate": "Bearer"})
+        raise ApiError(
+            401,
+            "unauthorized",
+            "Valid EVALPLANE_BOOTSTRAP_TOKEN required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     key, prefix, key_hash = auth.generate_key()
     with db.tx() as conn:
-        proj = conn.execute("INSERT INTO projects (name, settings) VALUES (%s,%s) RETURNING *",
-                            (body.name, db.J(body.settings))).fetchone()
-        k = conn.execute("INSERT INTO api_keys (project_id, name, prefix, key_hash, role) "
-                         "VALUES (%s,'bootstrap-admin',%s,%s,'admin') RETURNING id",
-                         (proj["id"], prefix, key_hash)).fetchone()
-        audit.log(conn, proj["id"], "bootstrap", "project.create", "project", proj["id"], None, proj)
+        proj = conn.execute(
+            "INSERT INTO projects (name, settings) VALUES (%s,%s) RETURNING *",
+            (body.name, db.J(body.settings)),
+        ).fetchone()
+        k = conn.execute(
+            "INSERT INTO api_keys (project_id, name, prefix, key_hash, role) "
+            "VALUES (%s,'bootstrap-admin',%s,%s,'admin') RETURNING id",
+            (proj["id"], prefix, key_hash),
+        ).fetchone()
+        audit.log(
+            conn, proj["id"], "bootstrap", "project.create", "project", proj["id"], None, proj
+        )
     return {"project": proj, "api_key": key, "key_id": k["id"]}
 
 
-@router.get("/projects/me", response_model=schemas.ProjectOut, summary="The project of the calling key")
+@router.get(
+    "/projects/me", response_model=schemas.ProjectOut, summary="The project of the calling key"
+)
 def me(p: auth.Principal = Depends(auth.authenticate)):
     row = db.fetchone("SELECT * FROM projects WHERE id=%s", (p.project_id,))
     settings = dict(row["settings"] or {})
     hook = settings.get("webhook")
     if hook:
-        settings["webhook"] = {"url": hook.get("url"), "events": hook.get("events"), "secret_set": bool(hook.get("secret_enc"))}
+        settings["webhook"] = {
+            "url": hook.get("url"),
+            "events": hook.get("events"),
+            "secret_set": bool(hook.get("secret_enc")),
+        }
     return {**row, "settings": settings, "role": p.role}
 
 
-@router.put("/projects/me/webhook", summary="Configure the project webhook (admin)", response_model=dict)
+@router.put(
+    "/projects/me/webhook", summary="Configure the project webhook (admin)", response_model=dict
+)
 def put_webhook(body: schemas.WebhookConfig, p: auth.Principal = Depends(auth.ADMIN)):
     try:
         target_client.check_url(body.url)
     except target_client.SSRFBlocked as exc:
         raise ApiError(422, "ssrf_blocked", str(exc)) from exc
     with db.tx() as conn:
-        row = conn.execute("SELECT settings FROM projects WHERE id=%s FOR UPDATE", (p.project_id,)).fetchone()
+        row = conn.execute(
+            "SELECT settings FROM projects WHERE id=%s FOR UPDATE", (p.project_id,)
+        ).fetchone()
         settings = dict(row["settings"] or {})
         old = settings.get("webhook") or {}
         secret_enc = crypto.encrypt(body.secret) if body.secret else old.get("secret_enc")
@@ -58,65 +88,132 @@ def put_webhook(body: schemas.WebhookConfig, p: auth.Principal = Depends(auth.AD
             raise ApiError(422, "secret_required", "A webhook secret is required the first time")
         settings["webhook"] = {"url": body.url, "events": body.events, "secret_enc": secret_enc}
         conn.execute("UPDATE projects SET settings=%s WHERE id=%s", (db.J(settings), p.project_id))
-        audit.log(conn, p.project_id, p.actor, "webhook.set", "project", p.project_id,
-                  {"url": old.get("url")}, {"url": body.url, "events": body.events})
+        audit.log(
+            conn,
+            p.project_id,
+            p.actor,
+            "webhook.set",
+            "project",
+            p.project_id,
+            {"url": old.get("url")},
+            {"url": body.url, "events": body.events},
+        )
     return {"url": body.url, "events": body.events, "secret_set": True}
 
 
-@router.put("/secrets/{name}", summary="Store target headers as an encrypted secret (admin)", response_model=dict)
+@router.put(
+    "/secrets/{name}",
+    summary="Store target headers as an encrypted secret (admin)",
+    response_model=dict,
+)
 def put_secret(name: str, body: schemas.SecretPut, p: auth.Principal = Depends(auth.ADMIN)):
     enc = crypto.encrypt(json.dumps(body.headers))
     with db.tx() as conn:
-        conn.execute("INSERT INTO project_secrets (project_id, name, value_enc) VALUES (%s,%s,%s) "
-                     "ON CONFLICT (project_id, name) DO UPDATE SET value_enc=EXCLUDED.value_enc",
-                     (p.project_id, name, enc))
-        audit.log(conn, p.project_id, p.actor, "secret.put", "secret", name, None, {"header_names": sorted(body.headers)})
+        conn.execute(
+            "INSERT INTO project_secrets (project_id, name, value_enc) VALUES (%s,%s,%s) "
+            "ON CONFLICT (project_id, name) DO UPDATE SET value_enc=EXCLUDED.value_enc",
+            (p.project_id, name, enc),
+        )
+        audit.log(
+            conn,
+            p.project_id,
+            p.actor,
+            "secret.put",
+            "secret",
+            name,
+            None,
+            {"header_names": sorted(body.headers)},
+        )
     return {"name": name, "header_names": sorted(body.headers)}
 
 
-@router.get("/secrets", summary="List secret names (values are never returned)", response_model=dict)
+@router.get(
+    "/secrets", summary="List secret names (values are never returned)", response_model=dict
+)
 def list_secrets(p: auth.Principal = Depends(auth.ADMIN)):
-    rows = db.fetchall("SELECT name, created_at FROM project_secrets WHERE project_id=%s ORDER BY name", (p.project_id,))
+    rows = db.fetchall(
+        "SELECT name, created_at FROM project_secrets WHERE project_id=%s ORDER BY name",
+        (p.project_id,),
+    )
     return {"data": rows, "next_cursor": None}
 
 
 @router.delete("/secrets/{name}", status_code=204, summary="Delete a secret (admin)")
 def delete_secret(name: str, p: auth.Principal = Depends(auth.ADMIN)):
     with db.tx() as conn:
-        n = conn.execute("DELETE FROM project_secrets WHERE project_id=%s AND name=%s", (p.project_id, name)).rowcount
+        n = conn.execute(
+            "DELETE FROM project_secrets WHERE project_id=%s AND name=%s", (p.project_id, name)
+        ).rowcount
         if not n:
             raise not_found("Secret")
         audit.log(conn, p.project_id, p.actor, "secret.delete", "secret", name)
 
 
-@router.post("/api-keys", response_model=schemas.ApiKeyCreated, status_code=201, summary="Create an API key (admin)")
-def create_key(body: schemas.ApiKeyCreate, p: auth.Principal = Depends(auth.ADMIN), idem: Idem = IdemDep):
+@router.post(
+    "/api-keys",
+    response_model=schemas.ApiKeyCreated,
+    status_code=201,
+    summary="Create an API key (admin)",
+)
+def create_key(
+    body: schemas.ApiKeyCreate, p: auth.Principal = Depends(auth.ADMIN), idem: Idem = IdemDep
+):
     def go():
         key, prefix, key_hash = auth.generate_key()
         with db.tx() as conn:
-            row = conn.execute("INSERT INTO api_keys (project_id, name, prefix, key_hash, role) "
-                               "VALUES (%s,%s,%s,%s,%s) RETURNING *",
-                               (p.project_id, body.name, prefix, key_hash, body.role)).fetchone()
-            audit.log(conn, p.project_id, p.actor, "api_key.create", "api_key", row["id"], None,
-                      {"name": body.name, "role": body.role})
+            row = conn.execute(
+                "INSERT INTO api_keys (project_id, name, prefix, key_hash, role) "
+                "VALUES (%s,%s,%s,%s,%s) RETURNING *",
+                (p.project_id, body.name, prefix, key_hash, body.role),
+            ).fetchone()
+            audit.log(
+                conn,
+                p.project_id,
+                p.actor,
+                "api_key.create",
+                "api_key",
+                row["id"],
+                None,
+                {"name": body.name, "role": body.role},
+            )
         # Never return the stored hash: Out models pass unknown columns through.
         return {**{k: v for k, v in row.items() if k != "key_hash"}, "key": key}
+
     return idem.run(p, "api-keys", body.model_dump(), go)
 
 
 @router.get("/api-keys", summary="List API keys (admin)")
-def list_keys(limit: Limit = 50, cursor: Cursor = None, p: auth.Principal = Depends(auth.ADMIN)) -> schemas.Page:
-    page = db.list_page("SELECT t.id, t.project_id, t.name, t.prefix, t.role, t.revoked_at, t.last_used_at, "
-                        "t.created_at FROM api_keys t", ["t.project_id=%s"], [p.project_id], limit, cursor)
+def list_keys(
+    limit: Limit = 50, cursor: Cursor = None, p: auth.Principal = Depends(auth.ADMIN)
+) -> schemas.Page:
+    page = db.list_page(
+        "SELECT t.id, t.project_id, t.name, t.prefix, t.role, t.revoked_at, t.last_used_at, "
+        "t.created_at FROM api_keys t",
+        ["t.project_id=%s"],
+        [p.project_id],
+        limit,
+        cursor,
+    )
     return page
 
 
 @router.delete("/api-keys/{key_id}", status_code=204, summary="Revoke an API key (admin)")
 def revoke_key(key_id: str, p: auth.Principal = Depends(auth.ADMIN)):
     with db.tx() as conn:
-        row = conn.execute("UPDATE api_keys SET revoked_at=COALESCE(revoked_at, now()) "
-                           "WHERE project_id=%s AND id=%s RETURNING id, name",
-                           (p.project_id, as_uuid(key_id, "API key"))).fetchone()
+        row = conn.execute(
+            "UPDATE api_keys SET revoked_at=COALESCE(revoked_at, now()) "
+            "WHERE project_id=%s AND id=%s RETURNING id, name",
+            (p.project_id, as_uuid(key_id, "API key")),
+        ).fetchone()
         if not row:
             raise not_found("API key")
-        audit.log(conn, p.project_id, p.actor, "api_key.revoke", "api_key", row["id"], None, {"name": row["name"]})
+        audit.log(
+            conn,
+            p.project_id,
+            p.actor,
+            "api_key.revoke",
+            "api_key",
+            row["id"],
+            None,
+            {"name": row["name"]},
+        )

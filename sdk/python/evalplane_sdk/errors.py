@@ -1,13 +1,19 @@
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 
 class EvalPlaneError(Exception):
     """Raised for non-2xx responses. Mirrors the {"error": {code, message, details}} envelope."""
 
-    def __init__(self, status: int, code: str, message: str, details: Any = None,
-                 request_id: Optional[str] = None) -> None:
+    def __init__(
+        self,
+        status: int,
+        code: str,
+        message: str,
+        details: Any = None,
+        request_id: str | None = None,
+    ) -> None:
         super().__init__(f"[{status} {code}] {message}")
         self.status = status
         self.code = code

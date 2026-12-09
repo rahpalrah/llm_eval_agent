@@ -105,7 +105,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
           cache-dependency-path: sdk/python/pyproject.toml
-      - run: pip install ./sdk/python pytest
+      - run: pip install ./sdk/python pytest pytest-asyncio
       - run: pytest sdk/python -q
 
   docker:
@@ -115,6 +115,11 @@ jobs:
     permissions:
       contents: read
       security-events: write   # upload Trivy SARIF
+    # Job-level so every compose call (smoke, logs on failure, stop) can interpolate compose.yaml.
+    env:
+      EVALPLANE_BOOTSTRAP_TOKEN: ci-only-bootstrap-token
+      EVALPLANE_SECRET_KEY: Y2ktb25seS1mZXJuZXQta2V5LTAxMjM0NTY3ODlhYmM=
+      EVALPLANE_IMAGE_TAG: ci
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -128,12 +133,14 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Trivy scan (fail on fixable HIGH/CRITICAL)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: evalplane:ci
           format: sarif
           output: trivy.sarif
           severity: HIGH,CRITICAL
+          # Without this, sarif output drops the severity filter and the gate trips on LOW/MEDIUM too.
+          limit-severities-for-sarif: true
           ignore-unfixed: true
           exit-code: "1"
       - name: Upload Trivy SARIF
@@ -142,10 +149,6 @@ jobs:
         with:
           sarif_file: trivy.sarif
       - name: Compose end-to-end smoke
-        env:
-          EVALPLANE_BOOTSTRAP_TOKEN: ci-only-bootstrap-token
-          EVALPLANE_SECRET_KEY: Y2ktb25seS1mZXJuZXQta2V5LTAxMjM0NTY3ODlhYmM=
-          EVALPLANE_IMAGE_TAG: ci
         run: |
           docker compose up --no-build --wait -d api worker || { docker compose logs; exit 1; }
           key=$(curl -fsS -X POST http://127.0.0.1:8000/v1/projects \
@@ -222,5 +225,5 @@ jobs:
       - name: oasdiff breaking changes
         if: hashFiles('skip') == ''
         run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/spec" tufin/oasdiff:v1.10.25 breaking \
+          docker run --rm -v "$GITHUB_WORKSPACE:/spec" tufin/oasdiff:v1.42.0 breaking \
             /spec/base-openapi.json /spec/head-openapi.json --fail-on ERR

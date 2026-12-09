@@ -37,7 +37,9 @@ class Settings:
 
 def get_settings() -> Settings:
     allow = tuple(
-        h.strip().lower() for h in os.environ.get("EVALPLANE_TARGET_ALLOWLIST", "").split(",") if h.strip()
+        h.strip().lower()
+        for h in os.environ.get("EVALPLANE_TARGET_ALLOWLIST", "").split(",")
+        if h.strip()
     )
     return Settings(
         database_url=os.environ.get("DATABASE_URL", ""),
