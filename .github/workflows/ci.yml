@@ -128,7 +128,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Trivy scan (fail on fixable HIGH/CRITICAL)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: evalplane:ci
           format: sarif
@@ -222,5 +222,5 @@ jobs:
       - name: oasdiff breaking changes
         if: hashFiles('skip') == ''
         run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/spec" tufin/oasdiff:v1.10.25 breaking \
+          docker run --rm -v "$GITHUB_WORKSPACE:/spec" tufin/oasdiff:v1.42.0 breaking \
             /spec/base-openapi.json /spec/head-openapi.json --fail-on ERR
