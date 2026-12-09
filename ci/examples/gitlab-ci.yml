@@ -1,0 +1,25 @@
+evalplane-gate:
+  image: python:3.11-slim
+  stage: test
+  variables:
+    EVALPLANE_API_URL: $EVALPLANE_API_URL        # set as CI/CD variables; mask EVALPLANE_API_KEY
+  before_script:
+    - pip install --quiet "evalplane-sdk"        # or: pip install ./sdk/python
+  script:
+    - python scripts/run_suite.py --out observations.jsonl
+    - |
+      evalplane-gate \
+        --dataset "$EVALPLANE_DATASET_ID" \
+        --evaluators "$EVALPLANE_EVALUATOR_IDS" \
+        --policy-file ci/gate-policy.json \
+        --epochs 3 \
+        --baseline main \
+        --label "${CI_COMMIT_BRANCH:-mr-$CI_MERGE_REQUEST_IID}" \
+        --observations-file observations.jsonl \
+        --summary-file gate-summary.md
+  artifacts:
+    when: always
+    paths: [gate-summary.md]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

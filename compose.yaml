@@ -1,0 +1,99 @@
+# Local / single-host stack. Required: EVALPLANE_BOOTSTRAP_TOKEN, EVALPLANE_SECRET_KEY
+# (Fernet key: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+# Put them in .env (never commit it) or export them. scripts/dev.ps1 up generates a .env for you.
+name: evalplane
+
+x-app-env: &app-env
+  DATABASE_URL: postgresql://evalplane:${POSTGRES_PASSWORD:-evalplane-local}@db:5432/evalplane
+  EVALPLANE_ENV: ${EVALPLANE_ENV:-dev}
+  EVALPLANE_BOOTSTRAP_TOKEN: ${EVALPLANE_BOOTSTRAP_TOKEN:?set EVALPLANE_BOOTSTRAP_TOKEN}
+  EVALPLANE_SECRET_KEY: ${EVALPLANE_SECRET_KEY:?set EVALPLANE_SECRET_KEY (Fernet key)}
+  EVALPLANE_RATE_LIMIT_PER_MIN: ${EVALPLANE_RATE_LIMIT_PER_MIN:-600}
+  EVALPLANE_TARGET_ALLOWLIST: ${EVALPLANE_TARGET_ALLOWLIST:-}
+  AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
+  AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
+  AZURE_OPENAI_API_VERSION: ${AZURE_OPENAI_API_VERSION:-2024-10-21}
+  AZURE_OPENAI_DEFAULT_DEPLOYMENT: ${AZURE_OPENAI_DEFAULT_DEPLOYMENT:-}
+  OPENAI_COMPAT_BASE_URL: ${OPENAI_COMPAT_BASE_URL:-}
+  OPENAI_COMPAT_API_KEY: ${OPENAI_COMPAT_API_KEY:-}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: evalplane
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-evalplane-local}
+      POSTGRES_DB: evalplane
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${EVALPLANE_PG_PORT:-55432}:5432"   # local-only, for host-side API tests
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U evalplane -d evalplane"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    build: .
+    image: evalplane:${EVALPLANE_IMAGE_TAG:-local}
+    command: ["python", "-m", "app.migrate"]
+    environment: *app-env
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: evalplane:${EVALPLANE_IMAGE_TAG:-local}
+    environment: *app-env
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${EVALPLANE_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  worker:
+    image: evalplane:${EVALPLANE_IMAGE_TAG:-local}
+    command: ["python", "-m", "app.worker"]
+    environment: *app-env
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.116.1
+    command: ["--config=/etc/otelcol/config.yaml"]
+    environment:
+      EVALPLANE_OTLP_ENDPOINT: ${EVALPLANE_OTLP_ENDPOINT:-http://api:8000/v1/otlp}
+      # Project API key with role `ingest`. Until one exists the collector's exports are rejected (401).
+      EVALPLANE_INGEST_KEY: ${EVALPLANE_INGEST_KEY:-unset}
+    volumes:
+      - ./otel/collector.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:

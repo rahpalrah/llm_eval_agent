@@ -1,0 +1,125 @@
+# EvalPlane OpenTelemetry Collector (contrib distribution).
+# Customer apps send OTLP here; PII is scrubbed, traces are tail-sampled, the rest is forwarded
+# to EvalPlane's OTLP/HTTP ingest (POST {endpoint}/v1/traces => /v1/otlp/v1/traces).
+#
+# Required env: EVALPLANE_OTLP_ENDPOINT (e.g. https://evalplane.example.com/v1/otlp)
+#               EVALPLANE_INGEST_KEY    (project API key with role `ingest`)
+#
+# NOTE: tail_sampling needs every span of a trace on the same collector instance. Run ONE replica,
+# or put a loadbalancing exporter (trace-id routing) tier in front before scaling out.
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 20
+
+  # Drop credentials that commonly leak into span attributes.
+  attributes/redaction:
+    actions:
+      - key: http.request.header.authorization
+        action: delete
+      - key: http.request.header.cookie
+        action: delete
+      - key: http.request.header.x-api-key
+        action: delete
+      - key: http.response.header.set-cookie
+        action: delete
+      - key: db.statement
+        action: delete
+
+  # Mask PII inside GenAI content attributes (and the same attributes on span events).
+  transform/pii:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          # emails
+          - replace_pattern(attributes["gen_ai.input.messages"], "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "[REDACTED_EMAIL]")
+          - replace_pattern(attributes["gen_ai.output.messages"], "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "[REDACTED_EMAIL]")
+          # phone numbers (international and national formats, 9-15 digits)
+          - replace_pattern(attributes["gen_ai.input.messages"], "\\+?\\d[\\d\\s().-]{7,}\\d", "[REDACTED_PHONE]")
+          - replace_pattern(attributes["gen_ai.output.messages"], "\\+?\\d[\\d\\s().-]{7,}\\d", "[REDACTED_PHONE]")
+          # API keys / tokens (sk-..., ep_live_..., AKIA..., ghp_..., xox?-..., JWTs, Bearer values)
+          - replace_pattern(attributes["gen_ai.input.messages"], "(sk-[A-Za-z0-9_-]{16,}|ep_live_[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,})", "[REDACTED_KEY]")
+          - replace_pattern(attributes["gen_ai.output.messages"], "(sk-[A-Za-z0-9_-]{16,}|ep_live_[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,})", "[REDACTED_KEY]")
+          - replace_pattern(attributes["gen_ai.input.messages"], "(?i)bearer\\s+[A-Za-z0-9._~+/=-]{12,}", "Bearer [REDACTED_KEY]")
+          - replace_pattern(attributes["gen_ai.output.messages"], "(?i)bearer\\s+[A-Za-z0-9._~+/=-]{12,}", "Bearer [REDACTED_KEY]")
+      - context: spanevent
+        statements:
+          - replace_pattern(attributes["gen_ai.input.messages"], "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "[REDACTED_EMAIL]")
+          - replace_pattern(attributes["gen_ai.output.messages"], "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "[REDACTED_EMAIL]")
+          - replace_pattern(attributes["gen_ai.input.messages"], "\\+?\\d[\\d\\s().-]{7,}\\d", "[REDACTED_PHONE]")
+          - replace_pattern(attributes["gen_ai.output.messages"], "\\+?\\d[\\d\\s().-]{7,}\\d", "[REDACTED_PHONE]")
+          - replace_pattern(attributes["gen_ai.input.messages"], "(sk-[A-Za-z0-9_-]{16,}|ep_live_[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,})", "[REDACTED_KEY]")
+          - replace_pattern(attributes["gen_ai.output.messages"], "(sk-[A-Za-z0-9_-]{16,}|ep_live_[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,})", "[REDACTED_KEY]")
+
+  # Second line of defence: value-based blocking across every attribute.
+  redaction:
+    allow_all_keys: true
+    blocked_values:
+      - "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"
+      - "\\b(?:\\d[ -]?){13,16}\\b"
+      - "sk-[A-Za-z0-9_-]{16,}"
+      - "ep_live_[A-Za-z0-9_-]{16,}"
+    summary: info
+
+  tail_sampling:
+    decision_wait: 10s
+    num_traces: 50000
+    expected_new_traces_per_sec: 100
+    policies:
+      - name: keep-errors
+        type: status_code
+        status_code: { status_codes: [ERROR] }
+      - name: keep-slow
+        type: latency
+        latency: { threshold_ms: 5000 }
+      - name: sample-rest
+        type: probabilistic
+        probabilistic: { sampling_percentage: 10 }
+
+  batch:
+    timeout: 5s
+    send_batch_size: 512
+    send_batch_max_size: 1024
+
+exporters:
+  otlphttp/evalplane:
+    endpoint: ${env:EVALPLANE_OTLP_ENDPOINT}
+    headers:
+      Authorization: "Bearer ${env:EVALPLANE_INGEST_KEY}"
+    encoding: proto
+    compression: gzip
+    timeout: 20s
+    retry_on_failure:
+      enabled: true
+      initial_interval: 2s
+      max_interval: 30s
+      max_elapsed_time: 300s
+    sending_queue:
+      enabled: true
+      queue_size: 2000
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/redaction, transform/pii, redaction, tail_sampling, batch]
+      exporters: [otlphttp/evalplane]
+  telemetry:
+    logs:
+      level: info

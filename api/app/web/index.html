@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>EvalPlane Console</title>
+<link rel="stylesheet" href="/console/console.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="signin" hidden>
+  <main class="card narrow" aria-labelledby="signin-title">
+    <h1 id="signin-title">EvalPlane</h1>
+    <p class="muted">Sign in with a project API key. It is kept in this tab's session storage only.</p>
+    <form id="signin-form" autocomplete="off">
+      <label for="si-base">API base URL <span class="muted">(blank = this server)</span></label>
+      <input id="si-base" name="base" type="url" placeholder="https://evalplane.example.com">
+      <label for="si-key">API key</label>
+      <input id="si-key" name="key" type="password" required placeholder="ep_live_...">
+      <button type="submit" class="primary">Sign in</button>
+      <p id="signin-error" class="error" role="alert"></p>
+    </form>
+  </main>
+</div>
+<div id="shell" hidden>
+  <header class="top">
+    <strong class="brand">EvalPlane</strong>
+    <nav id="nav" aria-label="Sections"></nav>
+    <span class="spacer"></span>
+    <span id="whoami" class="muted"></span>
+    <button id="theme" type="button" aria-label="Toggle light or dark theme">Theme</button>
+    <button id="signout" type="button">Sign out</button>
+  </header>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<script type="module" src="/console/js/app.js"></script>
+</body>
+</html>

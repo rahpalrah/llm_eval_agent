@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+psycopg[binary,pool]
+httpx
+cryptography
+PyJWT[crypto]
+opentelemetry-proto
+protobuf
+pydantic

@@ -1,0 +1,20 @@
+{
+  "name": "@evalplane/sdk",
+  "version": "0.1.0",
+  "description": "Zero-dependency JavaScript client for the EvalPlane evaluation platform",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["src", "README.md"],
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test" },
+  "license": "MIT",
+  "keywords": ["llm", "evaluation", "evals", "agents", "otel"]
+}
