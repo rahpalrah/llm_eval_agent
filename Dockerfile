@@ -22,9 +22,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH=/opt/venv/bin:$PATH \
     EVALPLANE_ENV=prod
+# Apply Debian security updates the base image has not picked up yet (Trivy gates on fixable HIGH/CRITICAL).
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
 RUN groupadd --gid 10001 evalplane \
  && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin evalplane
 COPY --from=builder /opt/venv /opt/venv
+# Build tooling is not needed at runtime; setuptools/wheel vendor packages with known CVEs.
+# Remove from both the venv and the base image's system Python (PATH points `python` at the venv).
+RUN (/opt/venv/bin/python -m pip uninstall -y setuptools wheel || true) \
+ && (/usr/local/bin/python -m pip uninstall -y setuptools wheel || true)
 WORKDIR /srv
 COPY --chown=10001:10001 api/app app
 COPY --chown=10001:10001 db/migrations db/migrations
