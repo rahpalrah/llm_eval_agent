@@ -1,0 +1,85 @@
+name: evalplane-gate
+description: Run an EvalPlane evaluation suite for a commit, wait for it, evaluate the gate policy and fail the job on regression.
+author: EvalPlane
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  api-url:
+    description: Base URL of the EvalPlane API (no trailing /v1).
+    required: true
+  api-key:
+    description: EvalPlane API key with role operator or admin. Pass from a secret.
+    required: true
+  dataset:
+    description: Dataset id to evaluate.
+    required: true
+  evaluators:
+    description: Comma or newline separated evaluator ids.
+    required: true
+  policy-file:
+    description: Path to the gate policy JSON (see ci/examples/gate-policy.json).
+    required: true
+  baseline:
+    description: Baseline run id, or a run label. Default resolves the newest succeeded run labelled "main".
+    required: false
+    default: main
+  epochs:
+    description: Repetitions per item (needed for pass^k).
+    required: false
+    default: "1"
+  observations-file:
+    description: JSON array or JSONL of {item_id, epoch, observation}. Use this OR target-url.
+    required: false
+    default: ""
+  target-url:
+    description: Endpoint EvalPlane calls for each item (see docs/INTEGRATION.md callback contract). Use this OR observations-file.
+    required: false
+    default: ""
+  label:
+    description: Run label. Label runs on main as "main" so later PRs can use them as baseline.
+    required: false
+    default: ""
+  timeout:
+    description: Seconds to wait for the run.
+    required: false
+    default: "1800"
+  python-version:
+    description: Python version used to run the SDK.
+    required: false
+    default: "3.11"
+
+outputs:
+  run-id:
+    description: Id of the created run.
+    value: ${{ steps.gate.outputs.run-id }}
+  passed:
+    description: "true or false"
+    value: ${{ steps.gate.outputs.passed }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Install EvalPlane SDK
+      shell: bash
+      run: python -m pip install --quiet "${{ github.action_path }}/../../sdk/python"
+    - name: Run suite and evaluate gate
+      id: gate
+      shell: bash
+      env:
+        EVALPLANE_API_URL: ${{ inputs.api-url }}
+        EVALPLANE_API_KEY: ${{ inputs.api-key }}
+        INPUT_DATASET: ${{ inputs.dataset }}
+        INPUT_EVALUATORS: ${{ inputs.evaluators }}
+        INPUT_POLICY_FILE: ${{ inputs.policy-file }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_EPOCHS: ${{ inputs.epochs }}
+        INPUT_OBSERVATIONS_FILE: ${{ inputs.observations-file }}
+        INPUT_TARGET_URL: ${{ inputs.target-url }}
+        INPUT_LABEL: ${{ inputs.label }}
+        INPUT_TIMEOUT: ${{ inputs.timeout }}
+      run: python -m evalplane_sdk.ci

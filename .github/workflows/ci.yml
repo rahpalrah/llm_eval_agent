@@ -1,0 +1,226 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.11"
+  NODE_VERSION: "20"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install ruff
+      - name: ruff check + format
+        run: |
+          paths=""
+          for d in engine api sdk/python ci tests scripts; do [ -d "$d" ] && paths="$paths $d"; done
+          ruff check $paths
+          ruff format --check $paths
+
+  engine-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: engine/pyproject.toml
+      - run: pip install ./engine pytest
+      - run: pytest engine -q
+
+  api-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: evalplane
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: evalplane
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U evalplane -d evalplane"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://evalplane:ci-only-password@127.0.0.1:5432/evalplane
+      EVALPLANE_ENV: dev
+      EVALPLANE_BOOTSTRAP_TOKEN: ci-only-bootstrap-token
+      EVALPLANE_SECRET_KEY: Y2ktb25seS1mZXJuZXQta2V5LTAxMjM0NTY3ODlhYmM=
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            api/requirements.txt
+            engine/pyproject.toml
+      - run: pip install ./engine -r api/requirements.txt pytest httpx
+      - name: Apply migrations
+        working-directory: api
+        run: python -m app.migrate
+      - name: API tests
+        working-directory: api
+        run: pytest -q
+
+  sdk-js-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: node --test
+        working-directory: sdk/js
+        run: node --test
+
+  sdk-python-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: sdk/python/pyproject.toml
+      - run: pip install ./sdk/python pytest
+      - run: pytest sdk/python -q
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [lint, engine-tests]
+    permissions:
+      contents: read
+      security-events: write   # upload Trivy SARIF
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          push: false
+          tags: evalplane:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Trivy scan (fail on fixable HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: evalplane:ci
+          format: sarif
+          output: trivy.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Upload Trivy SARIF
+        if: always() && hashFiles('trivy.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy.sarif
+      - name: Compose end-to-end smoke
+        env:
+          EVALPLANE_BOOTSTRAP_TOKEN: ci-only-bootstrap-token
+          EVALPLANE_SECRET_KEY: Y2ktb25seS1mZXJuZXQta2V5LTAxMjM0NTY3ODlhYmM=
+          EVALPLANE_IMAGE_TAG: ci
+        run: |
+          docker compose up --no-build --wait -d api worker || { docker compose logs; exit 1; }
+          key=$(curl -fsS -X POST http://127.0.0.1:8000/v1/projects \
+                  -H "Authorization: Bearer $EVALPLANE_BOOTSTRAP_TOKEN" -H 'Content-Type: application/json' \
+                  -d '{"name":"ci-smoke"}' | grep -o 'ep_live_[A-Za-z0-9_-]*' | head -1)
+          test -n "$key"
+          python3 tests/deployment_smoke.py --base-url http://127.0.0.1:8000 --api-key "$key"
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color | tail -300
+      - name: Stop
+        if: always()
+        run: docker compose down --volumes
+
+  bicep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build + lint every Bicep file and param file
+        env:
+          EVALPLANE_PG_PASSWORD: ci-only-password
+        run: |
+          az bicep install
+          for f in infra/*.bicep infra/modules/*.bicep; do
+            echo "::group::$f"
+            az bicep build --file "$f" --stdout > /dev/null
+            az bicep lint --file "$f"
+            echo "::endgroup::"
+          done
+          for f in infra/*.bicepparam; do az bicep build-params --file "$f" --stdout > /dev/null; done
+
+  openapi-breaking:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: evalplane
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: evalplane
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U evalplane -d evalplane"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://evalplane:ci-only-password@127.0.0.1:5432/evalplane
+      EVALPLANE_ENV: dev
+      EVALPLANE_BOOTSTRAP_TOKEN: ci-only-bootstrap-token
+      EVALPLANE_SECRET_KEY: Y2ktb25seS1mZXJuZXQta2V5LTAxMjM0NTY3ODlhYmM=
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: head
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.base_ref }}
+          path: base
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Export OpenAPI from base and head
+        run: |
+          export_spec() {  # $1 = checkout dir, $2 = output file
+            python -m venv "$1/.venv"
+            "$1/.venv/bin/pip" install -q "$1/engine" -r "$1/api/requirements.txt"
+            (cd "$1/api" && "../.venv/bin/python" -c "import json; from app.main import app; print(json.dumps(app.openapi()))" > "$2")
+          }
+          if [ -f base/api/app/main.py ]; then export_spec base "$GITHUB_WORKSPACE/base-openapi.json"; else echo "no API on base branch yet; skipping"; echo '{}' > skip; fi
+          export_spec head "$GITHUB_WORKSPACE/head-openapi.json"
+      - name: oasdiff breaking changes
+        if: hashFiles('skip') == ''
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/spec" tufin/oasdiff:v1.10.25 breaking \
+            /spec/base-openapi.json /spec/head-openapi.json --fail-on ERR

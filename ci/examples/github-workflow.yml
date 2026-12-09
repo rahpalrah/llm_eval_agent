@@ -1,0 +1,32 @@
+name: llm-quality-gate
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  evalplane:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Option A: your app runs in CI and writes observations to a file
+      - name: Generate observations
+        run: python scripts/run_suite.py --out observations.jsonl   # {"item_id","epoch","observation":{"output":...}}
+
+      - uses: your-org/evalplane/ci/action@v1
+        id: gate
+        with:
+          api-url: ${{ vars.EVALPLANE_API_URL }}
+          api-key: ${{ secrets.EVALPLANE_API_KEY }}
+          dataset: ${{ vars.EVALPLANE_DATASET_ID }}
+          evaluators: ${{ vars.EVALPLANE_EVALUATOR_IDS }}   # comma separated
+          policy-file: ci/gate-policy.json
+          epochs: "3"
+          observations-file: observations.jsonl
+          # Label main-branch runs "main" so PRs compare against them; PRs get their own label.
+          label: ${{ github.ref == 'refs/heads/main' && 'main' || format('pr-{0}', github.event.number) }}
+          baseline: main
+
+      # Option B: let EvalPlane call a deployed preview instead
+      # with: { target-url: https://preview-${{ github.event.number }}.example.com/eval, ... }

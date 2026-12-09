@@ -1,0 +1,84 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [dev, prod]
+        default: dev
+
+permissions:
+  id-token: write   # OIDC federated credential for azure/login
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.environment || 'prod' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ${{ inputs.environment || 'prod' }}   # holds vars/secrets + required reviewers for prod
+    env:
+      DEPLOY_ENV: ${{ inputs.environment || 'prod' }}
+      RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure login (OIDC, no stored secret)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Install containerapp extension
+        run: az extension add --name containerapp --upgrade --only-show-errors
+
+      - name: Build and push to ACR (remote ACR Tasks build), then migrate and roll out
+        id: release
+        shell: pwsh
+        env:
+          EVALPLANE_SMOKE_API_KEY: ${{ secrets.EVALPLANE_SMOKE_API_KEY }}
+        run: |
+          ./infra/release.ps1 -ResourceGroup $env:RESOURCE_GROUP -Environment $env:DEPLOY_ENV `
+            -Tag "${{ github.ref_name }}-${{ github.run_number }}" `
+            -AzureOpenAiEndpoint '${{ vars.AZURE_OPENAI_ENDPOINT }}' `
+            -AzureOpenAiDefaultDeployment '${{ vars.AZURE_OPENAI_DEFAULT_DEPLOYMENT }}' `
+            -AzureOpenAiModel '${{ vars.AZURE_OPENAI_MODEL }}' `
+            -AzureOpenAiRpm '${{ vars.AZURE_OPENAI_RPM }}' -AzureOpenAiTpm '${{ vars.AZURE_OPENAI_TPM }}' `
+            -OtelIngestKeyInVault `
+            -AlertEmail '${{ vars.ALERT_EMAIL }}' -DeployMonitoring `
+            -BakeSeconds ${{ vars.BAKE_SECONDS || 180 }}
+
+      # release.ps1 already rolls back on smoke failure before 100%. This is the post-100% safety net.
+      - name: Full deployment smoke against production URL
+        id: smoke
+        run: python3 tests/deployment_smoke.py --base-url "${{ steps.release.outputs.base_url }}"
+        env:
+          EVALPLANE_API_KEY: ${{ secrets.EVALPLANE_SMOKE_API_KEY }}
+
+      - name: Auto-rollback to previous revision
+        if: failure() && steps.release.outputs.previous_revision != '' && steps.smoke.conclusion == 'failure'
+        shell: pwsh
+        env:
+          EVALPLANE_SMOKE_API_KEY: ${{ secrets.EVALPLANE_SMOKE_API_KEY }}
+        run: |
+          ./infra/release.ps1 -ResourceGroup $env:RESOURCE_GROUP -Environment $env:DEPLOY_ENV -Rollback `
+            -PreviousRevision '${{ steps.release.outputs.previous_revision }}' `
+            -NewRevision '${{ steps.release.outputs.new_revision }}'
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Release ${{ github.ref_name }} -> $DEPLOY_ENV"
+            echo "- image: \`${{ steps.release.outputs.image }}\`"
+            echo "- new revision: \`${{ steps.release.outputs.new_revision }}\`"
+            echo "- previous revision: \`${{ steps.release.outputs.previous_revision }}\`"
+            echo "- result: ${{ job.status }}"
+          } >> "$GITHUB_STEP_SUMMARY"

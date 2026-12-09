@@ -1,0 +1,34 @@
+# Example: nightly T2 evaluation of an application using EvalPlane's composite action (ci/action).
+# Copy into the application repo and change `uses:` to <org>/evalplane/ci/action@v1 there.
+name: EvalPlane nightly (T2)
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evalplane-nightly
+  cancel-in-progress: false
+
+jobs:
+  t2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      # Input names below are the example contract; align with ci/action/action.yml when it lands.
+      - name: Run T2 suite and evaluate the gate
+        uses: ./ci/action
+        with:
+          api-url: ${{ vars.EVALPLANE_URL }}
+          api-key: ${{ secrets.EVALPLANE_API_KEY }}
+          dataset: golden-t2
+          evaluators: faithfulness,answer_relevance,no_pii,redteam_asr
+          epochs: "5"
+          label: nightly-t2
+          target-url: ${{ vars.APP_STAGING_URL }}
+          baseline: nightly-t2
+          policy-file: evals/gate-t2.json
