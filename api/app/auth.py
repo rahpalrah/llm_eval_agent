@@ -16,8 +16,11 @@ from app.errors import ApiError
 
 KEY_PREFIX = "ep_live_"
 ROLES = ("admin", "operator", "annotator", "ingest")
-bearer = HTTPBearer(auto_error=False, scheme_name="ApiKey",
-                    description="Project API key `ep_live_...` (or an OIDC JWT when configured).")
+bearer = HTTPBearer(
+    auto_error=False,
+    scheme_name="ApiKey",
+    description="Project API key `ep_live_...` (or an OIDC JWT when configured).",
+)
 
 
 @dataclass
@@ -39,10 +42,11 @@ def hash_key(key: str) -> str:
 def generate_key() -> tuple[str, str, str]:
     """Returns (plaintext, prefix, hash)."""
     key = KEY_PREFIX + secrets.token_urlsafe(32)
-    return key, key[:len(KEY_PREFIX) + 4], hash_key(key)
+    return key, key[: len(KEY_PREFIX) + 4], hash_key(key)
 
 
 # ---- token bucket (in process; each replica enforces its own bucket) ----
+
 
 class _Bucket:
     __slots__ = ("tokens", "stamp")
@@ -83,8 +87,11 @@ def _oidc_principal(token: str) -> Principal:
     try:
         signing_key = jwt.PyJWKClient(s.oidc_jwks_url).get_signing_key_from_jwt(token)
         claims = jwt.decode(
-            token, signing_key.key, algorithms=["RS256", "ES256"],
-            audience=s.oidc_audience or None, issuer=s.oidc_issuer or None,
+            token,
+            signing_key.key,
+            algorithms=["RS256", "ES256"],
+            audience=s.oidc_audience or None,
+            issuer=s.oidc_issuer or None,
             options={"verify_aud": bool(s.oidc_audience)},
         )
     except Exception as exc:
@@ -97,11 +104,13 @@ def _oidc_principal(token: str) -> Principal:
     return Principal(str(project_id), role, f"oidc:{claims.get('sub', 'unknown')}")
 
 
-def authenticate(request: Request,
-                 creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -> Principal:
+def authenticate(
+    request: Request, creds: HTTPAuthorizationCredentials | None = Depends(bearer)
+) -> Principal:
     if creds is None:
-        raise ApiError(401, "unauthorized", "Missing bearer API key",
-                       headers={"WWW-Authenticate": "Bearer"})
+        raise ApiError(
+            401, "unauthorized", "Missing bearer API key", headers={"WWW-Authenticate": "Bearer"}
+        )
     token = creds.credentials.strip()
     s = get_settings()
     if token.startswith(KEY_PREFIX):
@@ -112,18 +121,28 @@ def authenticate(request: Request,
             (hash_key(token),),
         )
         if not row:
-            raise ApiError(401, "unauthorized", "Invalid or revoked API key",
-                           headers={"WWW-Authenticate": "Bearer"})
+            raise ApiError(
+                401,
+                "unauthorized",
+                "Invalid or revoked API key",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
         p = Principal(str(row["project_id"]), row["role"], f"key:{row['name']}", str(row["id"]))
     elif s.oidc_jwks_url:
         p = _oidc_principal(token)
     else:
-        raise ApiError(401, "unauthorized", "Invalid API key", headers={"WWW-Authenticate": "Bearer"})
+        raise ApiError(
+            401, "unauthorized", "Invalid API key", headers={"WWW-Authenticate": "Bearer"}
+        )
     wait = take_token(p.key_id or p.actor, s.rate_limit_per_min)
     if wait > 0:
-        raise ApiError(429, "rate_limited", "Rate limit exceeded",
-                       {"retry_after_seconds": round(wait, 2)},
-                       headers={"Retry-After": str(max(1, int(wait + 0.999)))})
+        raise ApiError(
+            429,
+            "rate_limited",
+            "Rate limit exceeded",
+            {"retry_after_seconds": round(wait, 2)},
+            headers={"Retry-After": str(max(1, int(wait + 0.999)))},
+        )
     request.state.principal = p
     return p
 
@@ -134,8 +153,12 @@ def require(*roles: str):
 
     def dep(p: Principal = Depends(authenticate)) -> Principal:
         if p.role not in allowed:
-            raise ApiError(403, "forbidden", f"Role '{p.role}' cannot perform this action",
-                           {"required_any_of": sorted(allowed)})
+            raise ApiError(
+                403,
+                "forbidden",
+                f"Role '{p.role}' cannot perform this action",
+                {"required_any_of": sorted(allowed)},
+            )
         return p
 
     return dep

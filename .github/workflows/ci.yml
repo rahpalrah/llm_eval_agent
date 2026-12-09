@@ -105,7 +105,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
           cache-dependency-path: sdk/python/pyproject.toml
-      - run: pip install ./sdk/python pytest
+      - run: pip install ./sdk/python pytest pytest-asyncio
       - run: pytest sdk/python -q
 
   docker:

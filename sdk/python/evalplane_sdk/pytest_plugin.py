@@ -2,6 +2,7 @@
 
 Configure via EVALPLANE_API_URL / EVALPLANE_API_KEY. Tests skip when no key is set.
 """
+
 import pytest
 
 from .client import EvalPlane
@@ -22,8 +23,10 @@ def evalplane_client():
 def evalplane_gate(evalplane_client):
     """Callable: evalplane_gate(dataset=..., observations_fn=..., policy=..., evaluator_ids=[...]) -> decision;
     fails the test with a readable table if the gate does not pass."""
+
     def _run(**kwargs):
         return assert_gate(client=evalplane_client, **kwargs)
+
     return _run
 
 

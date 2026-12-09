@@ -16,6 +16,7 @@ Label = Literal["pass", "fail", "error", "skip"]
 
 class Out(BaseModel):
     """Response base: unknown columns pass through so additive changes never break clients."""
+
     model_config = ConfigDict(extra="allow", from_attributes=True)
 
 
@@ -35,6 +36,7 @@ class Page(BaseModel):
 
 
 # ---- projects / keys ----
+
 
 class ProjectCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200, examples=["Support Copilot"])
@@ -58,12 +60,15 @@ class WebhookConfig(BaseModel):
     url: str = Field(examples=["https://hooks.example.com/evalplane"])
     secret: str | None = Field(None, min_length=8, description="HMAC secret; stored encrypted")
     events: list[Literal["run.completed", "gate.decided", "recommendation.created"]] = Field(
-        default_factory=lambda: ["run.completed", "gate.decided", "recommendation.created"])
+        default_factory=lambda: ["run.completed", "gate.decided", "recommendation.created"]
+    )
 
 
 class SecretPut(BaseModel):
-    headers: dict[str, str] = Field(examples=[{"Authorization": "Bearer sk-target"}],
-                                    description="Headers sent to the target endpoint; stored encrypted")
+    headers: dict[str, str] = Field(
+        examples=[{"Authorization": "Bearer sk-target"}],
+        description="Headers sent to the target endpoint; stored encrypted",
+    )
 
 
 class ApiKeyCreate(BaseModel):
@@ -87,8 +92,11 @@ class ApiKeyCreated(ApiKeyOut):
 
 # ---- traces ----
 
+
 class TraceIn(BaseModel):
-    trace_id: str = Field(min_length=1, max_length=64, examples=["4bf92f3577b34da6a3ce929d0e0e4736"])
+    trace_id: str = Field(
+        min_length=1, max_length=64, examples=["4bf92f3577b34da6a3ce929d0e0e4736"]
+    )
     spans: list[dict] = Field(default_factory=list)
     input: Any = None
     output: Any = None
@@ -100,10 +108,20 @@ class TraceIn(BaseModel):
 class TraceBatch(BaseModel):
     traces: list[TraceIn] = Field(max_length=500)
 
-    model_config = ConfigDict(json_schema_extra={"example": {"traces": [{
-        "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
-        "input": "Where is my order?", "output": "It ships tomorrow.",
-        "spans": [{"span_id": "00f067aa0ba902b7", "name": "chat", "kind": "chat"}]}]}})
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "traces": [
+                    {
+                        "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+                        "input": "Where is my order?",
+                        "output": "It ships tomorrow.",
+                        "spans": [{"span_id": "00f067aa0ba902b7", "name": "chat", "kind": "chat"}],
+                    }
+                ]
+            }
+        }
+    )
 
 
 class TraceBatchResult(BaseModel):
@@ -134,10 +152,13 @@ class TraceFeedback(BaseModel):
 
 # ---- datasets ----
 
+
 class DatasetCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200, examples=["support-golden"])
     kind: DatasetKind = "golden"
-    sealed: bool | None = Field(None, description="Holdout only. Defaults to true for kind=holdout.")
+    sealed: bool | None = Field(
+        None, description="Holdout only. Defaults to true for kind=holdout."
+    )
 
 
 class DatasetOut(Out):
@@ -160,8 +181,20 @@ class ItemIn(BaseModel):
 
 class ItemsAdd(BaseModel):
     items: list[ItemIn] = Field(min_length=1, max_length=1000)
-    model_config = ConfigDict(json_schema_extra={"example": {"items": [
-        {"external_id": "q-001", "input": "2+2?", "reference": "4", "metadata": {"cluster": "math"}}]}})
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "items": [
+                    {
+                        "external_id": "q-001",
+                        "input": "2+2?",
+                        "reference": "4",
+                        "metadata": {"cluster": "math"},
+                    }
+                ]
+            }
+        }
+    )
 
 
 class ItemsAdded(BaseModel):
@@ -192,11 +225,14 @@ class ItemOut(Out):
 
 
 class FromTraces(BaseModel):
-    trace_ids: list[str] = Field(min_length=1, max_length=1000, description="Trace ids or trace UUIDs")
+    trace_ids: list[str] = Field(
+        min_length=1, max_length=1000, description="Trace ids or trace UUIDs"
+    )
     reference_from_output: bool = Field(False, description="Use the trace output as the reference")
 
 
 # ---- evaluators ----
+
 
 class EvaluatorSpec(BaseModel):
     type: str = Field(examples=["l1.json_schema"])
@@ -218,8 +254,12 @@ class EvaluatorPatch(BaseModel):
 
 class EvaluatorStatusChange(BaseModel):
     status: EvaluatorStatus
-    recommendation_id: UUID | None = Field(None, description="Approved recommendation authorising promotion")
-    reason: str | None = Field(None, max_length=2000, description="Required with admin role when no recommendation")
+    recommendation_id: UUID | None = Field(
+        None, description="Approved recommendation authorising promotion"
+    )
+    reason: str | None = Field(
+        None, max_length=2000, description="Required with admin role when no recommendation"
+    )
 
 
 class EvaluatorOut(Out):
@@ -257,14 +297,20 @@ class ObservationIn(BaseModel):
 class EvaluateRequest(BaseModel):
     case: CaseIn
     observation: ObservationIn
-    evaluators: list[UUID | EvaluatorSpec] = Field(min_length=1, max_length=50,
-                                                   description="Evaluator ids or inline specs")
+    evaluators: list[UUID | EvaluatorSpec] = Field(
+        min_length=1, max_length=50, description="Evaluator ids or inline specs"
+    )
     sut_family: str | None = None
     short_circuit: bool = True
-    model_config = ConfigDict(json_schema_extra={"example": {
-        "case": {"id": "c1", "input": "hi", "reference": "hello"},
-        "observation": {"output": "hello"},
-        "evaluators": [{"type": "l1.exact_match", "name": "exact", "params": {}}]}})
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "case": {"id": "c1", "input": "hi", "reference": "hello"},
+                "observation": {"output": "hello"},
+                "evaluators": [{"type": "l1.exact_match", "name": "exact", "params": {}}],
+            }
+        }
+    )
 
 
 class ResultOut(Out):
@@ -289,9 +335,12 @@ class EvaluateResponse(BaseModel):
 
 # ---- runs ----
 
+
 class TargetConfig(BaseModel):
     url: str = Field(examples=["https://sut.example.com/invoke"])
-    headers_secret_ref: str | None = Field(None, description="Name of a secret stored via PUT /v1/secrets/{name}")
+    headers_secret_ref: str | None = Field(
+        None, description="Name of a secret stored via PUT /v1/secrets/{name}"
+    )
     timeout_s: float = Field(30.0, gt=0, le=300)
     mode: Literal["single", "multiturn"] = "single"
 
@@ -315,10 +364,22 @@ class RunCreate(BaseModel):
     label: str | None = None
     baseline_run_id: UUID | None = None
     concurrency: int = Field(4, ge=1, le=32)
-    model_config = ConfigDict(json_schema_extra={"example": {
-        "dataset_id": "00000000-0000-0000-0000-000000000000", "evaluator_ids": ["00000000-0000-0000-0000-000000000001"],
-        "epochs": 3, "git_sha": "abc1234", "short_circuit": True,
-        "target": {"url": "https://sut.example.com/invoke", "timeout_s": 30, "mode": "single"}}})
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "dataset_id": "00000000-0000-0000-0000-000000000000",
+                "evaluator_ids": ["00000000-0000-0000-0000-000000000001"],
+                "epochs": 3,
+                "git_sha": "abc1234",
+                "short_circuit": True,
+                "target": {
+                    "url": "https://sut.example.com/invoke",
+                    "timeout_s": 30,
+                    "mode": "single",
+                },
+            }
+        }
+    )
 
 
 class RunOut(Out):
@@ -360,11 +421,18 @@ class EvalResultOut(Out):
 
 # ---- gates ----
 
+
 class GateRequest(BaseModel):
     candidate_run_id: UUID
     baseline_run_id: UUID | None = None
-    policy: dict = Field(examples=[{"checks": [{"evaluator": "no_pii", "kind": "absolute", "max_failures": 0}],
-                                    "require_calibrated_judges": True}])
+    policy: dict = Field(
+        examples=[
+            {
+                "checks": [{"evaluator": "no_pii", "kind": "absolute", "max_failures": 0}],
+                "require_calibrated_judges": True,
+            }
+        ]
+    )
 
 
 class GateOut(Out):
@@ -378,13 +446,18 @@ class GateOut(Out):
 
 # ---- calibration ----
 
+
 class LabelIn(BaseModel):
     failure_mode_id: UUID | None = None
     evaluator_id: UUID | None = None
-    item_ref: dict = Field(description="One of {trace_id}, {run_id,item_id,epoch}, {case, observation}")
+    item_ref: dict = Field(
+        description="One of {trace_id}, {run_id,item_id,epoch}, {case, observation}"
+    )
     human_label: bool = Field(description="true = pass")
     critique: str = ""
-    split: Literal["train", "dev", "test"] | None = Field(None, description="Assigned deterministically if omitted")
+    split: Literal["train", "dev", "test"] | None = Field(
+        None, description="Assigned deterministically if omitted"
+    )
     rubric_version: int = 1
 
 
@@ -410,6 +483,7 @@ class CalibrationOut(Out):
 
 # ---- annotations / online ----
 
+
 class AnnotationSubmit(BaseModel):
     label: Literal["pass", "fail", "skip"]
     critique: str = ""
@@ -432,6 +506,7 @@ class OnlineRulePatch(BaseModel):
 
 # ---- L6 ----
 
+
 class Decision(BaseModel):
     reason: str | None = Field(None, max_length=2000)
 
@@ -441,7 +516,12 @@ class RejectDecision(BaseModel):
 
 
 class FailureModeCreate(BaseModel):
-    key: str = Field(min_length=1, max_length=80, pattern=r"^[a-z0-9][a-z0-9_.-]*$", examples=["hallucinated_policy"])
+    key: str = Field(
+        min_length=1,
+        max_length=80,
+        pattern=r"^[a-z0-9][a-z0-9_.-]*$",
+        examples=["hallucinated_policy"],
+    )
     name: str
     definition: str = ""
     pass_criterion: str = ""

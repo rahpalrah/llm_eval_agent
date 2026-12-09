@@ -19,47 +19,73 @@ CHUNK = 32
 
 
 def case_dict(item: dict) -> dict:
-    return {"id": item["external_id"], "input": item["input"], "reference": item["reference"],
-            "context": item["context"] or [], "metadata": item["metadata"] or {}}
+    return {
+        "id": item["external_id"],
+        "input": item["input"],
+        "reference": item["reference"],
+        "context": item["context"] or [],
+        "metadata": item["metadata"] or {},
+    }
 
 
 def load_secret_headers(conn, project_id, ref: str | None) -> dict:
     if not ref:
         return {}
-    row = conn.execute("SELECT value_enc FROM project_secrets WHERE project_id=%s AND name=%s",
-                       (project_id, ref)).fetchone()
+    row = conn.execute(
+        "SELECT value_enc FROM project_secrets WHERE project_id=%s AND name=%s", (project_id, ref)
+    ).fetchone()
     if not row:
         raise LookupError(f"secret '{ref}' not found")
     import json
+
     return json.loads(crypto.decrypt(row["value_enc"]))
 
 
 def _fail_run(run_id, message: str) -> None:
     with db.tx() as conn:
-        conn.execute("UPDATE runs SET status='failed', finished_at=now(), summary = summary || %s "
-                     "WHERE id=%s AND status IN ('queued','running')",
-                     (db.J({"error": message}), run_id))
+        conn.execute(
+            "UPDATE runs SET status='failed', finished_at=now(), summary = summary || %s "
+            "WHERE id=%s AND status IN ('queued','running')",
+            (db.J({"error": message}), run_id),
+        )
         run = conn.execute("SELECT project_id FROM runs WHERE id=%s", (run_id,)).fetchone()
-        events.emit(conn, run["project_id"], "run.completed", {"run_id": str(run_id), "status": "failed",
-                                                              "error": message})
+        events.emit(
+            conn,
+            run["project_id"],
+            "run.completed",
+            {"run_id": str(run_id), "status": "failed", "error": message},
+        )
 
 
 def execute_run(run_id) -> None:
     with db.tx() as conn:
         run = conn.execute(
             "SELECT r.*, d.sealed FROM runs r JOIN dataset_versions v ON v.id=r.dataset_version_id "
-            "JOIN datasets d ON d.id=v.dataset_id WHERE r.id=%s FOR UPDATE OF r", (run_id,)).fetchone()
+            "JOIN datasets d ON d.id=v.dataset_id WHERE r.id=%s FOR UPDATE OF r",
+            (run_id,),
+        ).fetchone()
         if not run or run["status"] in ("cancelled", "succeeded", "failed"):
             return
-        conn.execute("UPDATE runs SET status='running', started_at=COALESCE(started_at, now()) WHERE id=%s",
-                     (run_id,))
+        conn.execute(
+            "UPDATE runs SET status='running', started_at=COALESCE(started_at, now()) WHERE id=%s",
+            (run_id,),
+        )
         pid, cfg = run["project_id"], run["config"] or {}
-        ev_rows = conn.execute("SELECT * FROM evaluators WHERE project_id=%s AND id = ANY(%s::uuid[])",
-                               (pid, cfg.get("evaluator_ids", []))).fetchall()
-        items = conn.execute("SELECT * FROM dataset_items WHERE dataset_version_id=%s ORDER BY created_at, id",
-                             (run["dataset_version_id"],)).fetchall()
-        supplied = {(r["item_id"], r["epoch"]): r["observation"] for r in conn.execute(
-            "SELECT item_id, epoch, observation FROM run_observations WHERE run_id=%s", (run_id,))}
+        ev_rows = conn.execute(
+            "SELECT * FROM evaluators WHERE project_id=%s AND id = ANY(%s::uuid[])",
+            (pid, cfg.get("evaluator_ids", [])),
+        ).fetchall()
+        items = conn.execute(
+            "SELECT * FROM dataset_items WHERE dataset_version_id=%s ORDER BY created_at, id",
+            (run["dataset_version_id"],),
+        ).fetchall()
+        supplied = {
+            (r["item_id"], r["epoch"]): r["observation"]
+            for r in conn.execute(
+                "SELECT item_id, epoch, observation FROM run_observations WHERE run_id=%s",
+                (run_id,),
+            )
+        }
         target = cfg.get("target")
         try:
             headers = load_secret_headers(conn, pid, (target or {}).get("headers_secret_ref"))
@@ -75,7 +101,11 @@ def execute_run(run_id) -> None:
     except ea.BuildError as exc:
         return _fail_run(run_id, f"evaluator build failed: {exc}")
 
-    epochs, sut_family, short_circuit = run["epochs"], cfg.get("sut_family"), cfg.get("short_circuit", True)
+    epochs, sut_family, short_circuit = (
+        run["epochs"],
+        cfg.get("sut_family"),
+        cfg.get("short_circuit", True),
+    )
     ctx = ea.make_context(sut_family)
     pairs = [(it, e) for it in items for e in range(epochs)]
     records: list[dict] = []
@@ -87,17 +117,23 @@ def execute_run(run_id) -> None:
 
     def fetch(pair):
         item, epoch = pair
-        payload = {"run_id": str(run_id), "item_id": str(item["id"]), "epoch": epoch,
-                   "case": case_dict(item), "mode": target.get("mode", "single")}
+        payload = {
+            "run_id": str(run_id),
+            "item_id": str(item["id"]),
+            "epoch": epoch,
+            "case": case_dict(item),
+            "mode": target.get("mode", "single"),
+        }
         hdrs = {**headers, "X-EvalPlane-Run-Id": str(run_id)}
         timeout = float(target.get("timeout_s", 30))
         if payload["mode"] == "multiturn":
             return target_client.call_target_multiturn(
-                target["url"], hdrs, payload, timeout, max_turns=int(cfg.get("max_turns", 8)))
+                target["url"], hdrs, payload, timeout, max_turns=int(cfg.get("max_turns", 8))
+            )
         return target_client.call_target(target["url"], hdrs, payload, timeout)
 
     for start in range(0, len(pairs), CHUNK):
-        chunk = pairs[start:start + CHUNK]
+        chunk = pairs[start : start + CHUNK]
         with db.tx() as conn:
             st = conn.execute("SELECT status FROM runs WHERE id=%s", (run_id,)).fetchone()["status"]
         if st == "cancelled":
@@ -105,7 +141,9 @@ def execute_run(run_id) -> None:
         fetched: dict[tuple, Any] = {}
         if target:
             need = [p for p in chunk if (p[0]["id"], p[1]) not in supplied]
-            with concurrent.futures.ThreadPoolExecutor(max_workers=int(cfg.get("concurrency", 4))) as pool:
+            with concurrent.futures.ThreadPoolExecutor(
+                max_workers=int(cfg.get("concurrency", 4))
+            ) as pool:
                 futs = {pool.submit(fetch, p): p for p in need}
                 for fut, p in futs.items():
                     try:
@@ -131,10 +169,24 @@ def execute_run(run_id) -> None:
                 missing.append(f"{item['external_id']}#{epoch}")
                 continue
             if fetch_err:
-                results = [(row, {"evaluator": row["name"], "evaluator_version": str(row["version"]),
-                                  "layer": row["layer"], "label": "error", "score": None,
-                                  "explanation": f"target call failed: {fetch_err}", "gating": False,
-                                  "cost_usd": 0.0, "latency_ms": 0.0, "metadata": {}}) for row, _ in built]
+                results = [
+                    (
+                        row,
+                        {
+                            "evaluator": row["name"],
+                            "evaluator_version": str(row["version"]),
+                            "layer": row["layer"],
+                            "label": "error",
+                            "score": None,
+                            "explanation": f"target call failed: {fetch_err}",
+                            "gating": False,
+                            "cost_usd": 0.0,
+                            "latency_ms": 0.0,
+                            "metadata": {},
+                        },
+                    )
+                    for row, _ in built
+                ]
                 obs = {}
             else:
                 usage = obs.get("usage") or {}
@@ -146,25 +198,51 @@ def execute_run(run_id) -> None:
             for row, res in results:
                 meta = dict(res.get("metadata") or {})
                 if obs.get("trace_id"):
-                    meta["otel_trace_id"], meta["otel_span_id"] = obs.get("trace_id"), obs.get("span_id")
-                out_rows.append((pid, run_id, item["id"], epoch, row["id"], res["label"], res["score"],
-                                 res["explanation"], res["gating"], res["cost_usd"], res["latency_ms"],
-                                 db.J(jsonable_encoder(meta))))
+                    meta["otel_trace_id"], meta["otel_span_id"] = (
+                        obs.get("trace_id"),
+                        obs.get("span_id"),
+                    )
+                out_rows.append(
+                    (
+                        pid,
+                        run_id,
+                        item["id"],
+                        epoch,
+                        row["id"],
+                        res["label"],
+                        res["score"],
+                        res["explanation"],
+                        res["gating"],
+                        res["cost_usd"],
+                        res["latency_ms"],
+                        db.J(jsonable_encoder(meta)),
+                    )
+                )
                 records.append({"item": item["id"], "epoch": epoch, "row": row, "res": res})
                 export_items.append((res, obs.get("trace_id"), obs.get("span_id")))
         with db.tx() as conn:
             if new_obs:
                 conn.cursor().executemany(
                     "INSERT INTO run_observations (project_id, run_id, item_id, epoch, observation) "
-                    "VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING", new_obs)
+                    "VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",
+                    new_obs,
+                )
             if out_rows:
                 conn.cursor().executemany(
                     "INSERT INTO eval_results (project_id, run_id, item_id, epoch, evaluator_id, label, score, "
                     "explanation, gating, cost_usd, latency_ms, metadata) VALUES "
-                    "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", out_rows)
-            conn.execute("UPDATE runs SET summary = summary || %s WHERE id=%s",
-                         (db.J({"progress": {"done": min(start + CHUNK, len(pairs)), "total": len(pairs)}}),
-                          run_id))
+                    "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                    out_rows,
+                )
+            conn.execute(
+                "UPDATE runs SET summary = summary || %s WHERE id=%s",
+                (
+                    db.J(
+                        {"progress": {"done": min(start + CHUNK, len(pairs)), "total": len(pairs)}}
+                    ),
+                    run_id,
+                ),
+            )
 
     summary = summarize(records, epochs, len(items), obs_costs, latencies)
     summary["missing_observations"] = missing
@@ -173,12 +251,18 @@ def execute_run(run_id) -> None:
     if not records:
         summary["error"] = "no observations were available to evaluate"
     with db.tx() as conn:
-        done = conn.execute("UPDATE runs SET status=%s, summary=%s, finished_at=now() "
-                            "WHERE id=%s AND status='running' RETURNING id",
-                            (status, db.J(jsonable_encoder(summary)), run_id)).fetchone()
+        done = conn.execute(
+            "UPDATE runs SET status=%s, summary=%s, finished_at=now() "
+            "WHERE id=%s AND status='running' RETURNING id",
+            (status, db.J(jsonable_encoder(summary)), run_id),
+        ).fetchone()
         if done:
-            events.emit(conn, pid, "run.completed",
-                        {"run_id": str(run_id), "status": status, "summary": summary})
+            events.emit(
+                conn,
+                pid,
+                "run.completed",
+                {"run_id": str(run_id), "status": status, "summary": summary},
+            )
     if done and not run["sealed"]:
         otel_export.export_results(export_items)
 
@@ -190,8 +274,9 @@ def _considered(records: list[dict]) -> list[dict]:
     return [r for r in records if r["row"]["layer"] != "L2" and r["res"]["label"] != "skip"]
 
 
-def summarize(records: list[dict], epochs: int, n_items: int, obs_costs: list[float],
-              latencies: list[float]) -> dict:
+def summarize(
+    records: list[dict], epochs: int, n_items: int, obs_costs: list[float], latencies: list[float]
+) -> dict:
     by_ev: dict[Any, list[dict]] = defaultdict(list)
     for r in records:
         by_ev[r["row"]["id"]].append(r)
@@ -202,9 +287,16 @@ def summarize(records: list[dict], epochs: int, n_items: int, obs_costs: list[fl
         p, f = labels.count("pass"), labels.count("fail")
         scores = [r["res"]["score"] for r in rows if r["res"]["score"] is not None]
         evaluators[row["name"]] = {
-            "evaluator_id": str(row["id"]), "evaluator": row["name"], "version": row["version"],
-            "layer": row["layer"], "status": row["status"], "n": len(rows), "pass": p, "fail": f,
-            "error": labels.count("error"), "skip": labels.count("skip"),
+            "evaluator_id": str(row["id"]),
+            "evaluator": row["name"],
+            "version": row["version"],
+            "layer": row["layer"],
+            "status": row["status"],
+            "n": len(rows),
+            "pass": p,
+            "fail": f,
+            "error": labels.count("error"),
+            "skip": labels.count("skip"),
             "pass_rate": (p / (p + f)) if (p + f) else None,
             "mean_score": statistics.fmean(scores) if scores else None,
             "errors": labels.count("error"),
@@ -227,13 +319,25 @@ def summarize(records: list[dict], epochs: int, n_items: int, obs_costs: list[fl
     ev_cost = sum(r["res"]["cost_usd"] for r in records)
     lat_sorted = sorted(latencies)
     return {
-        "n_items": n_items, "epochs": epochs, "n_results": len(records),
-        "pass_all_rate": pass_all_rate, "pass_at_k": pass_at, "pass_hat_k": pass_hat,
-        "cost_usd": {"system_under_test": sum(obs_costs), "evaluators": ev_cost,
-                     "total": sum(obs_costs) + ev_cost},
-        "latency_ms": ({"mean": statistics.fmean(lat_sorted),
-                        "p95": lat_sorted[min(len(lat_sorted) - 1, int(0.95 * len(lat_sorted)))]}
-                       if lat_sorted else None),
+        "n_items": n_items,
+        "epochs": epochs,
+        "n_results": len(records),
+        "pass_all_rate": pass_all_rate,
+        "pass_at_k": pass_at,
+        "pass_hat_k": pass_hat,
+        "cost_usd": {
+            "system_under_test": sum(obs_costs),
+            "evaluators": ev_cost,
+            "total": sum(obs_costs) + ev_cost,
+        },
+        "latency_ms": (
+            {
+                "mean": statistics.fmean(lat_sorted),
+                "p95": lat_sorted[min(len(lat_sorted) - 1, int(0.95 * len(lat_sorted)))],
+            }
+            if lat_sorted
+            else None
+        ),
         "evaluators": evaluators,
     }
 

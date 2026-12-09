@@ -1,0 +1,17 @@
+# Shared lint/format settings for api/, sdk/python/, tests/ and scripts/.
+# engine/ keeps its own [tool.ruff] in engine/pyproject.toml (same rules).
+line-length = 100
+target-version = "py311"
+extend-exclude = ["**/.venv", "**/node_modules"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "BLE"]
+# long prose strings are left to the formatter / reviewers
+ignore = ["E501"]
+
+[lint.flake8-bugbear]
+# FastAPI's dependency-injection markers are evaluated once by design.
+extend-immutable-calls = [
+    "fastapi.Depends", "fastapi.params.Depends",
+    "fastapi.Header", "fastapi.Query", "fastapi.Path", "fastapi.Body", "fastapi.Security",
+]

@@ -18,7 +18,9 @@ def _engine():
     try:
         import evalplane_engine
     except ImportError as exc:  # pragma: no cover - environment problem
-        raise EngineUnavailable("evalplane_engine is not installed (pip install -e ../engine)") from exc
+        raise EngineUnavailable(
+            "evalplane_engine is not installed (pip install -e ../engine)"
+        ) from exc
     return evalplane_engine
 
 
@@ -47,16 +49,30 @@ def build(spec: dict):
 
 
 def spec_from_row(row: dict) -> dict:
-    return {"type": row["type"], "name": row["name"], "params": row["params"] or {},
-            "version": row["version"]}
+    return {
+        "type": row["type"],
+        "name": row["name"],
+        "params": row["params"] or {},
+        "version": row["version"],
+    }
 
 
 def to_messages(value: Any) -> Any:
     """list[dict{role,content}] -> list[Message]; anything else untouched."""
     eng = _engine()
-    if isinstance(value, list) and value and all(isinstance(m, dict) and "role" in m for m in value):
-        return [eng.types.Message(role=str(m["role"]), content=_text(m.get("content")),
-                                  tool_calls=list(m.get("tool_calls") or [])) for m in value]
+    if (
+        isinstance(value, list)
+        and value
+        and all(isinstance(m, dict) and "role" in m for m in value)
+    ):
+        return [
+            eng.types.Message(
+                role=str(m["role"]),
+                content=_text(m.get("content")),
+                tool_calls=list(m.get("tool_calls") or []),
+            )
+            for m in value
+        ]
     return value
 
 
@@ -103,8 +119,9 @@ def make_context(sut_family: str | None = None, timeout_s: float = 60.0, seed: i
     eng = _engine()
     if _providers is None:
         _providers = eng.types.ProviderRegistry()
-    return eng.types.EvalContext(providers=_providers, rng_seed=seed, timeout_s=timeout_s,
-                                 sut_family=sut_family)
+    return eng.types.EvalContext(
+        providers=_providers, rng_seed=seed, timeout_s=timeout_s, sut_family=sut_family
+    )
 
 
 def register_provider(name: str, provider: Any) -> None:
@@ -130,13 +147,23 @@ def safe_evaluate(ev, case, obs, ctx):
         return ev.evaluate(case, obs, ctx)
     except Exception as exc:  # noqa: BLE001
         return eng.types.EvalResult(
-            evaluator=getattr(ev, "name", "?"), evaluator_version=str(getattr(ev, "version", "?")),
-            layer=getattr(ev, "layer", "L1"), label="error", explanation=f"{type(exc).__name__}: {exc}",
-            latency_ms=(time.perf_counter() - t0) * 1000)
+            evaluator=getattr(ev, "name", "?"),
+            evaluator_version=str(getattr(ev, "version", "?")),
+            layer=getattr(ev, "layer", "L1"),
+            label="error",
+            explanation=f"{type(exc).__name__}: {exc}",
+            latency_ms=(time.perf_counter() - t0) * 1000,
+        )
 
 
-def run_cascade(entries: list[tuple[dict, Any]], case, obs, ctx, short_circuit: bool = True,
-                budget_ms: float | None = None) -> list[tuple[dict, dict]]:
+def run_cascade(
+    entries: list[tuple[dict, Any]],
+    case,
+    obs,
+    ctx,
+    short_circuit: bool = True,
+    budget_ms: float | None = None,
+) -> list[tuple[dict, dict]]:
     """entries: [(evaluator_row, built_evaluator)]. Returns [(row, result_dict)] in L1->L4 order.
 
     A gating L1 `fail` with short_circuit records `skip` for all later layers. A gating result is one
@@ -150,7 +177,12 @@ def run_cascade(entries: list[tuple[dict, Any]], case, obs, ctx, short_circuit: 
     try:
         for row, ev in ordered:
             if tripped and row["layer"] != "L1":
-                out.append((row, _skip(row, ev, f"short-circuited: gating L1 evaluator '{tripped}' failed")))
+                out.append(
+                    (
+                        row,
+                        _skip(row, ev, f"short-circuited: gating L1 evaluator '{tripped}' failed"),
+                    )
+                )
                 continue
             if pool is not None:
                 remaining = max(0.0, deadline - time.perf_counter())
@@ -174,36 +206,58 @@ def run_cascade(entries: list[tuple[dict, Any]], case, obs, ctx, short_circuit: 
 
 
 def _skip(row, ev, why):
-    return {"evaluator": row["name"], "evaluator_version": str(row["version"]), "layer": row["layer"],
-            "label": "skip", "score": None, "explanation": why, "gating": False, "cost_usd": 0.0,
-            "latency_ms": 0.0, "metadata": {"short_circuited": True}}
+    return {
+        "evaluator": row["name"],
+        "evaluator_version": str(row["version"]),
+        "layer": row["layer"],
+        "label": "skip",
+        "score": None,
+        "explanation": why,
+        "gating": False,
+        "cost_usd": 0.0,
+        "latency_ms": 0.0,
+        "metadata": {"short_circuited": True},
+    }
 
 
 def _error(row, ev, why):
-    return {"evaluator": row["name"], "evaluator_version": str(row["version"]), "layer": row["layer"],
-            "label": "error", "score": None, "explanation": why, "gating": False, "cost_usd": 0.0,
-            "latency_ms": 0.0, "metadata": {}}
+    return {
+        "evaluator": row["name"],
+        "evaluator_version": str(row["version"]),
+        "layer": row["layer"],
+        "label": "error",
+        "score": None,
+        "explanation": why,
+        "gating": False,
+        "cost_usd": 0.0,
+        "latency_ms": 0.0,
+        "metadata": {},
+    }
 
 
 def pass_at_k(n: int, c: int, k: int) -> float:
     _engine()
     from evalplane_engine.l4 import passk
+
     return float(passk.pass_at_k(n, c, k))
 
 
 def pass_hat_k(n: int, c: int, k: int) -> float:
     _engine()
     from evalplane_engine.l4 import passk
+
     return float(passk.pass_hat_k(n, c, k))
 
 
 def evaluate_judge(pairs: list[tuple[bool, bool]]) -> dict:
     _engine()
     from evalplane_engine import calibration
+
     return calibration.evaluate_judge(pairs)
 
 
 def bias_corrected_rate(p_obs: float, tpr: float, tnr: float):
     _engine()
     from evalplane_engine import calibration
+
     return calibration.bias_corrected_rate(p_obs, tpr, tnr)

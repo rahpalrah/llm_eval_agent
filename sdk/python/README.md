@@ -10,9 +10,11 @@ pip install "evalplane-sdk[otel]"    # + OpenTelemetry SDK and OTLP/HTTP exporte
 ```python
 from evalplane_sdk import EvalPlane, AsyncEvalPlane
 
-with EvalPlane(api_key="ep_live_...", base_url="https://evalplane.example.com") as ep:   # or EVALPLANE_API_KEY / EVALPLANE_API_URL
+with EvalPlane(
+    api_key="ep_live_...", base_url="https://evalplane.example.com"
+) as ep:  # or EVALPLANE_API_KEY / EVALPLANE_API_URL
     ep.ingest_traces([{"input": "hi", "output": "hello", "source": "app"}])
-    for run in ep.list_runs(status="succeeded"):      # cursor pagination handled for you
+    for run in ep.list_runs(status="succeeded"):  # cursor pagination handled for you
         print(run["id"])
 
 async with AsyncEvalPlane() as ep:
@@ -30,10 +32,15 @@ auto `Idempotency-Key` that is reused across retries. Errors raise `EvalPlaneErr
 from evalplane_sdk import run_and_gate, gate_markdown
 
 decision, run = run_and_gate(
-    "ds_123", lambda item: {"output": my_app(item["input"])},   # called per item and epoch
+    "ds_123",
+    lambda item: {"output": my_app(item["input"])},  # called per item and epoch
     policy={"checks": [{"evaluator": "no_pii", "kind": "absolute", "max_failures": 0}]},
-    evaluator_ids=["ev_1"], epochs=3, baseline="main",           # baseline: run id or run label
-    git_sha=os.environ.get("GITHUB_SHA"), label="pr-42")
+    evaluator_ids=["ev_1"],
+    epochs=3,
+    baseline="main",  # baseline: run id or run label
+    git_sha=os.environ.get("GITHUB_SHA"),
+    label="pr-42",
+)
 print(gate_markdown(decision, run))
 ```
 
@@ -48,9 +55,16 @@ The plugin registers automatically. `assert_gate` accepts a decision, or runs th
 ```python
 from evalplane_sdk import assert_gate
 
+
 def test_quality_gate(evalplane_client):
-    assert_gate(client=evalplane_client, dataset="ds_123", observations_fn=lambda i: {"output": my_app(i["input"])},
-                policy=POLICY, evaluator_ids=["ev_1"], baseline="main")
+    assert_gate(
+        client=evalplane_client,
+        dataset="ds_123",
+        observations_fn=lambda i: {"output": my_app(i["input"])},
+        policy=POLICY,
+        evaluator_ids=["ev_1"],
+        baseline="main",
+    )
 ```
 
 Failures raise `GateFailed` (an `AssertionError`) listing the failing checks. Fixtures skip when `EVALPLANE_API_KEY` is unset.
@@ -59,7 +73,10 @@ Failures raise `GateFailed` (an `AssertionError`) listing the failing checks. Fi
 
 ```python
 from evalplane_sdk.otel import configure_otel
-configure_otel("my-agent")          # BatchSpanProcessor + OTLPSpanExporter -> {EVALPLANE_API_URL}/v1/otlp/v1/traces
+
+configure_otel(
+    "my-agent"
+)  # BatchSpanProcessor + OTLPSpanExporter -> {EVALPLANE_API_URL}/v1/otlp/v1/traces
 ```
 
 `otlp_settings()` returns the endpoint/headers/env if you configure the exporter yourself.

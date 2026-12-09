@@ -15,8 +15,15 @@ def sign(secret: str, body: bytes) -> str:
 
 
 def build_body(job_payload: dict) -> bytes:
-    return json.dumps({"id": job_payload["delivery_id"], "event": job_payload["event"],
-                       "data": job_payload["data"]}, separators=(",", ":"), sort_keys=True).encode()
+    return json.dumps(
+        {
+            "id": job_payload["delivery_id"],
+            "event": job_payload["event"],
+            "data": job_payload["data"],
+        },
+        separators=(",", ":"),
+        sort_keys=True,
+    ).encode()
 
 
 @jobs.handler("webhook.deliver")
@@ -27,9 +34,12 @@ def deliver(job: dict) -> None:
     if not hook or p["event"] not in hook.get("events", []):
         return
     body = build_body(p)
-    headers = {"Content-Type": "application/json", "X-EvalPlane-Event": p["event"],
-               "X-EvalPlane-Delivery": p["delivery_id"],
-               "X-EvalPlane-Signature": sign(crypto.decrypt(hook["secret_enc"]), body)}
+    headers = {
+        "Content-Type": "application/json",
+        "X-EvalPlane-Event": p["event"],
+        "X-EvalPlane-Delivery": p["delivery_id"],
+        "X-EvalPlane-Signature": sign(crypto.decrypt(hook["secret_enc"]), body),
+    }
     status, _, _ = _post(hook["url"], headers, body)
     if status >= 300:
         raise RuntimeError(f"webhook endpoint returned HTTP {status}")
@@ -38,6 +48,7 @@ def deliver(job: dict) -> None:
 def _post(url: str, headers: dict, body: bytes):
     """Raw-body POST through the SSRF-guarded client (signature covers exactly these bytes)."""
     import httpx
+
     t = target_client.check_url(url)
     pinned, host_hdr, ext = target_client._pinned(url, t)
     with httpx.Client(timeout=10, follow_redirects=False, transport=TRANSPORT) as c:

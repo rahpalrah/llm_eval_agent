@@ -2,13 +2,14 @@
 
 Install the extra:  pip install "evalplane-sdk[otel]"
 """
+
 from __future__ import annotations
 
 import os
-from typing import Any, Dict, Optional
+from typing import Any
 
 
-def otlp_settings(api_url: Optional[str] = None, api_key: Optional[str] = None) -> Dict[str, Any]:
+def otlp_settings(api_url: str | None = None, api_key: str | None = None) -> dict[str, Any]:
     """Pure helper (no OTel import): endpoint, headers and OTEL_EXPORTER_OTLP_* env equivalents."""
     root = (api_url or os.environ.get("EVALPLANE_API_URL") or "http://localhost:8000").rstrip("/")
     key = api_key or os.environ.get("EVALPLANE_API_KEY") or ""
@@ -23,18 +24,26 @@ def otlp_settings(api_url: Optional[str] = None, api_key: Optional[str] = None) 
     }
 
 
-def make_exporter(api_url: Optional[str] = None, api_key: Optional[str] = None, timeout: int = 10):
+def make_exporter(api_url: str | None = None, api_key: str | None = None, timeout: int = 10):
     """Return an OTLPSpanExporter (HTTP/protobuf) pointed at EvalPlane."""
     try:
         from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
     except ImportError as exc:  # pragma: no cover - depends on env
-        raise ImportError('OpenTelemetry exporter missing: pip install "evalplane-sdk[otel]"') from exc
+        raise ImportError(
+            'OpenTelemetry exporter missing: pip install "evalplane-sdk[otel]"'
+        ) from exc
     s = otlp_settings(api_url, api_key)
     return OTLPSpanExporter(endpoint=s["endpoint"], headers=s["headers"], timeout=timeout)
 
 
-def configure_otel(service_name: str, api_url: Optional[str] = None, api_key: Optional[str] = None, *,
-                   resource_attributes: Optional[Dict[str, Any]] = None, set_global: bool = True):
+def configure_otel(
+    service_name: str,
+    api_url: str | None = None,
+    api_key: str | None = None,
+    *,
+    resource_attributes: dict[str, Any] | None = None,
+    set_global: bool = True,
+):
     """Create a TracerProvider with a BatchSpanProcessor exporting to EvalPlane; returns the provider.
 
     Instrument your GenAI library separately (e.g. opentelemetry-instrumentation-openai-v2, OpenInference).
@@ -46,7 +55,9 @@ def configure_otel(service_name: str, api_url: Optional[str] = None, api_key: Op
         from opentelemetry.sdk.trace.export import BatchSpanProcessor
     except ImportError as exc:  # pragma: no cover
         raise ImportError('OpenTelemetry SDK missing: pip install "evalplane-sdk[otel]"') from exc
-    provider = TracerProvider(resource=Resource.create({"service.name": service_name, **(resource_attributes or {})}))
+    provider = TracerProvider(
+        resource=Resource.create({"service.name": service_name, **(resource_attributes or {})})
+    )
     provider.add_span_processor(BatchSpanProcessor(make_exporter(api_url, api_key)))
     if set_global:
         trace.set_tracer_provider(provider)

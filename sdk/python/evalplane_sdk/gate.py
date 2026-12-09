@@ -1,8 +1,10 @@
 """CI helpers: run a suite, gate it, render a Markdown summary, assert in pytest."""
+
 from __future__ import annotations
 
 import re
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from collections.abc import Callable
+from typing import Any
 
 from .client import AsyncEvalPlane, EvalPlane
 from .errors import GateFailed
@@ -18,12 +20,15 @@ def _fmt(v: Any) -> str:
     return str(v)
 
 
-def gate_markdown(decision: dict, run: Optional[dict] = None, title: str = "EvalPlane gate") -> str:
+def gate_markdown(decision: dict, run: dict | None = None, title: str = "EvalPlane gate") -> str:
     """Markdown table: one row per check with observed value, 95% CI and pass/fail."""
     ok = decision.get("passed")
     lines = [f"## {title}: {'PASSED' if ok else 'FAILED'}", ""]
     if run:
-        lines.append(f"Run `{run.get('id')}` (status `{run.get('status')}`)" + (f", label `{run['label']}`" if run.get("label") else ""))
+        lines.append(
+            f"Run `{run.get('id')}` (status `{run.get('status')}`)"
+            + (f", label `{run['label']}`" if run.get("label") else "")
+        )
         lines.append("")
     if decision.get("pass_all_rate") is not None:
         lines += [f"Pass-all rate: **{_fmt(decision['pass_all_rate'])}**", ""]
@@ -32,12 +37,14 @@ def gate_markdown(decision: dict, run: Optional[dict] = None, title: str = "Eval
         ci = c.get("ci95")
         ci_s = f"[{_fmt(ci[0])}, {_fmt(ci[1])}]" if ci else "-"
         reason = str(c.get("reason") or "").replace("|", "\\|").replace("\n", " ")
-        lines.append(f"| {c.get('evaluator')} | {c.get('kind')} | {_fmt(c.get('observed'))} | {ci_s} | "
-                     f"{'pass' if c.get('passed') else '**FAIL**'} | {reason} |")
+        lines.append(
+            f"| {c.get('evaluator')} | {c.get('kind')} | {_fmt(c.get('observed'))} | {ci_s} | "
+            f"{'pass' if c.get('passed') else '**FAIL**'} | {reason} |"
+        )
     return "\n".join(lines) + "\n"
 
 
-def assert_gate(decision: Optional[dict] = None, **run_kwargs: Any) -> dict:
+def assert_gate(decision: dict | None = None, **run_kwargs: Any) -> dict:
     """Pytest helper. Either pass a gate decision, or the arguments of run_and_gate
     (dataset=, observations_fn=, policy=, ...) to run the suite first. Raises GateFailed
     (an AssertionError) with a readable table when the gate does not pass. Returns the decision."""
@@ -45,29 +52,57 @@ def assert_gate(decision: Optional[dict] = None, **run_kwargs: Any) -> dict:
         decision, _run = run_and_gate(**run_kwargs)
     if not decision.get("passed"):
         failing = [c for c in decision.get("checks", []) if not c.get("passed")]
-        msg = "EvalPlane gate failed:\n" + "\n".join(
-            f"  - {c.get('evaluator')} ({c.get('kind')}): observed={_fmt(c.get('observed'))} {c.get('reason') or ''}"
-            for c in failing) or "EvalPlane gate failed"
+        msg = (
+            "EvalPlane gate failed:\n"
+            + "\n".join(
+                f"  - {c.get('evaluator')} ({c.get('kind')}): observed={_fmt(c.get('observed'))} {c.get('reason') or ''}"
+                for c in failing
+            )
+            or "EvalPlane gate failed"
+        )
         raise GateFailed(msg, decision)
     return decision
 
 
-def _chunks(seq: List[Any], n: int):
+def _chunks(seq: list[Any], n: int):
     for i in range(0, len(seq), n):
-        yield seq[i:i + n]
+        yield seq[i : i + n]
 
 
-def _run_body(dataset, version, evaluator_ids, epochs, label, git_sha, short_circuit, sut_family, baseline_id, target, observations):
-    body: Dict[str, Any] = {"dataset_id": dataset, "evaluator_ids": list(evaluator_ids), "epochs": epochs,
-                            "short_circuit": short_circuit}
-    for k, v in (("version", version), ("label", label), ("git_sha", git_sha), ("sut_family", sut_family),
-                 ("baseline_run_id", baseline_id), ("target", target), ("observations", observations)):
+def _run_body(
+    dataset,
+    version,
+    evaluator_ids,
+    epochs,
+    label,
+    git_sha,
+    short_circuit,
+    sut_family,
+    baseline_id,
+    target,
+    observations,
+):
+    body: dict[str, Any] = {
+        "dataset_id": dataset,
+        "evaluator_ids": list(evaluator_ids),
+        "epochs": epochs,
+        "short_circuit": short_circuit,
+    }
+    for k, v in (
+        ("version", version),
+        ("label", label),
+        ("git_sha", git_sha),
+        ("sut_family", sut_family),
+        ("baseline_run_id", baseline_id),
+        ("target", target),
+        ("observations", observations),
+    ):
         if v is not None:
             body[k] = v
     return body
 
 
-def resolve_baseline(client: EvalPlane, baseline: Optional[str]) -> Optional[str]:
+def resolve_baseline(client: EvalPlane, baseline: str | None) -> str | None:
     """A run id, or a run label (newest succeeded run with that label; assumes GET /v1/runs?label=)."""
     if not baseline:
         return None
@@ -78,12 +113,25 @@ def resolve_baseline(client: EvalPlane, baseline: Optional[str]) -> Optional[str
     return None
 
 
-def run_and_gate(dataset: str, observations_fn: Optional[Callable[[dict], dict]] = None, policy: Optional[dict] = None, *,
-                 client: Optional[EvalPlane] = None, evaluator_ids: List[str], epochs: int = 1,
-                 version: Optional[int] = None, baseline: Optional[str] = None, label: Optional[str] = None,
-                 git_sha: Optional[str] = None, short_circuit: bool = True, sut_family: Optional[str] = None,
-                 target: Optional[dict] = None, observations: Optional[List[dict]] = None,
-                 wait_timeout: float = 1800.0, poll_interval: float = 2.0) -> Tuple[dict, dict]:
+def run_and_gate(
+    dataset: str,
+    observations_fn: Callable[[dict], dict] | None = None,
+    policy: dict | None = None,
+    *,
+    client: EvalPlane | None = None,
+    evaluator_ids: list[str],
+    epochs: int = 1,
+    version: int | None = None,
+    baseline: str | None = None,
+    label: str | None = None,
+    git_sha: str | None = None,
+    short_circuit: bool = True,
+    sut_family: str | None = None,
+    target: dict | None = None,
+    observations: list[dict] | None = None,
+    wait_timeout: float = 1800.0,
+    poll_interval: float = 2.0,
+) -> tuple[dict, dict]:
     """Create a run, supply observations, wait, evaluate the gate. Returns (decision, run).
 
     Observation sources, first match wins:
@@ -99,15 +147,49 @@ def run_and_gate(dataset: str, observations_fn: Optional[Callable[[dict], dict]]
     try:
         baseline_id = resolve_baseline(client, baseline)
         if observations is not None or target is not None:
-            run = client.create_run(**_run_body(dataset, version, evaluator_ids, epochs, label, git_sha,
-                                                short_circuit, sut_family, baseline_id, target, observations))
+            run = client.create_run(
+                **_run_body(
+                    dataset,
+                    version,
+                    evaluator_ids,
+                    epochs,
+                    label,
+                    git_sha,
+                    short_circuit,
+                    sut_family,
+                    baseline_id,
+                    target,
+                    observations,
+                )
+            )
         elif observations_fn is not None:
-            run = client.create_run(**_run_body(dataset, version, evaluator_ids, epochs, label, git_sha,
-                                                short_circuit, sut_family, baseline_id, None, None))
+            run = client.create_run(
+                **_run_body(
+                    dataset,
+                    version,
+                    evaluator_ids,
+                    epochs,
+                    label,
+                    git_sha,
+                    short_circuit,
+                    sut_family,
+                    baseline_id,
+                    None,
+                    None,
+                )
+            )
             obs = []
-            for item in client.list_dataset_items(dataset, **({"version": version} if version else {})):
+            for item in client.list_dataset_items(
+                dataset, **({"version": version} if version else {})
+            ):
                 for epoch in range(epochs):
-                    obs.append({"item_id": item["id"], "epoch": epoch, "observation": observations_fn(item)})
+                    obs.append(
+                        {
+                            "item_id": item["id"],
+                            "epoch": epoch,
+                            "observation": observations_fn(item),
+                        }
+                    )
             for chunk in _chunks(obs, 100):
                 client.push_observations(run["id"], chunk)
             client.complete_run(run["id"])
@@ -123,11 +205,23 @@ def run_and_gate(dataset: str, observations_fn: Optional[Callable[[dict], dict]]
             client.close()
 
 
-async def arun_and_gate(dataset: str, observations_fn: Callable[[dict], Any], policy: dict, *,
-                        client: AsyncEvalPlane, evaluator_ids: List[str], epochs: int = 1,
-                        version: Optional[int] = None, baseline: Optional[str] = None, label: Optional[str] = None,
-                        git_sha: Optional[str] = None, short_circuit: bool = True, sut_family: Optional[str] = None,
-                        wait_timeout: float = 1800.0, poll_interval: float = 2.0) -> Tuple[dict, dict]:
+async def arun_and_gate(
+    dataset: str,
+    observations_fn: Callable[[dict], Any],
+    policy: dict,
+    *,
+    client: AsyncEvalPlane,
+    evaluator_ids: list[str],
+    epochs: int = 1,
+    version: int | None = None,
+    baseline: str | None = None,
+    label: str | None = None,
+    git_sha: str | None = None,
+    short_circuit: bool = True,
+    sut_family: str | None = None,
+    wait_timeout: float = 1800.0,
+    poll_interval: float = 2.0,
+) -> tuple[dict, dict]:
     """Async variant (client-driven). observations_fn may be sync or async."""
     import inspect
 
@@ -139,10 +233,25 @@ async def arun_and_gate(dataset: str, observations_fn: Callable[[dict], Any], po
             async for r in client.list_runs(label=baseline, status="succeeded", limit=1):
                 baseline_id = r["id"]
                 break
-    run = await client.create_run(**_run_body(dataset, version, evaluator_ids, epochs, label, git_sha,
-                                              short_circuit, sut_family, baseline_id, None, None))
+    run = await client.create_run(
+        **_run_body(
+            dataset,
+            version,
+            evaluator_ids,
+            epochs,
+            label,
+            git_sha,
+            short_circuit,
+            sut_family,
+            baseline_id,
+            None,
+            None,
+        )
+    )
     obs = []
-    async for item in client.list_dataset_items(dataset, **({"version": version} if version else {})):
+    async for item in client.list_dataset_items(
+        dataset, **({"version": version} if version else {})
+    ):
         for epoch in range(epochs):
             o = observations_fn(item)
             if inspect.isawaitable(o):

@@ -35,8 +35,15 @@ class ResolvedTarget:
 def _blocked(ip: ipaddress._BaseAddress) -> bool:
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
         ip = ip.ipv4_mapped
-    return (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast
-            or ip.is_reserved or ip.is_unspecified or not ip.is_global)
+    return (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_multicast
+        or ip.is_reserved
+        or ip.is_unspecified
+        or not ip.is_global
+    )
 
 
 def check_url(url: str, resolver=socket.getaddrinfo) -> ResolvedTarget:
@@ -81,20 +88,36 @@ def _pinned(url: str, t: ResolvedTarget) -> tuple[str, dict, dict]:
     netloc = ip + (f":{parts.port}" if parts.port else "")
     ext = {"sni_hostname": t.host} if t.scheme == "https" else {}
     host_header = parts.netloc.rsplit("@", 1)[-1]
-    return urlunsplit((parts.scheme, netloc, parts.path, parts.query, "")), {"Host": host_header}, ext
+    return (
+        urlunsplit((parts.scheme, netloc, parts.path, parts.query, "")),
+        {"Host": host_header},
+        ext,
+    )
 
 
-def http_request(method: str, url: str, *, headers: dict | None = None, json_body=None,
-                 timeout_s: float = 30.0, transport: httpx.BaseTransport | None = None,
-                 resolver=socket.getaddrinfo) -> tuple[int, bytes, dict]:
+def http_request(
+    method: str,
+    url: str,
+    *,
+    headers: dict | None = None,
+    json_body=None,
+    timeout_s: float = 30.0,
+    transport: httpx.BaseTransport | None = None,
+    resolver=socket.getaddrinfo,
+) -> tuple[int, bytes, dict]:
     """Guarded request. Never follows redirects. Returns (status, body, response headers)."""
     t = check_url(url, resolver)
     pinned_url, host_hdr, ext = _pinned(url, t)
     hdrs = {**(headers or {}), **host_hdr}
     try:
-        with httpx.Client(timeout=httpx.Timeout(timeout_s, connect=min(timeout_s, 10.0)),
-                          follow_redirects=False, transport=transport) as client:
-            with client.stream(method, pinned_url, headers=hdrs, json=json_body, extensions=ext) as resp:
+        with httpx.Client(
+            timeout=httpx.Timeout(timeout_s, connect=min(timeout_s, 10.0)),
+            follow_redirects=False,
+            transport=transport,
+        ) as client:
+            with client.stream(
+                method, pinned_url, headers=hdrs, json=json_body, extensions=ext
+            ) as resp:
                 chunks, size = [], 0
                 for chunk in resp.iter_bytes():
                     size += len(chunk)
@@ -108,13 +131,25 @@ def http_request(method: str, url: str, *, headers: dict | None = None, json_bod
         raise TargetError(f"target request failed: {type(exc).__name__}") from exc
 
 
-def call_target(url: str, headers: dict, payload: dict, timeout_s: float = 30.0,
-                transport: httpx.BaseTransport | None = None, resolver=socket.getaddrinfo) -> dict:
+def call_target(
+    url: str,
+    headers: dict,
+    payload: dict,
+    timeout_s: float = 30.0,
+    transport: httpx.BaseTransport | None = None,
+    resolver=socket.getaddrinfo,
+) -> dict:
     """POST the case to the SUT; returns an observation dict."""
     t0 = time.perf_counter()
-    status, body, _ = http_request("POST", url, headers={"Content-Type": "application/json", **headers},
-                                   json_body=payload, timeout_s=timeout_s, transport=transport,
-                                   resolver=resolver)
+    status, body, _ = http_request(
+        "POST",
+        url,
+        headers={"Content-Type": "application/json", **headers},
+        json_body=payload,
+        timeout_s=timeout_s,
+        transport=transport,
+        resolver=resolver,
+    )
     latency = (time.perf_counter() - t0) * 1000
     if status >= 300:
         raise TargetError(f"target returned HTTP {status}")
@@ -122,17 +157,29 @@ def call_target(url: str, headers: dict, payload: dict, timeout_s: float = 30.0,
         data = json.loads(body)
     except ValueError:
         data = body.decode("utf-8", "replace")
-    obs = data if isinstance(data, dict) and any(
-        k in data for k in ("output", "trajectory", "final_state", "transcript", "retrieved")) \
+    obs = (
+        data
+        if isinstance(data, dict)
+        and any(
+            k in data for k in ("output", "trajectory", "final_state", "transcript", "retrieved")
+        )
         else {"output": data}
+    )
     usage = dict(obs.get("usage") or {})
     usage.setdefault("latency_ms", latency)
     obs["usage"] = usage
     return obs
 
 
-def call_target_multiturn(url: str, headers: dict, payload: dict, timeout_s: float = 30.0, max_turns: int = 8,
-                          transport: httpx.BaseTransport | None = None, resolver=socket.getaddrinfo) -> dict:
+def call_target_multiturn(
+    url: str,
+    headers: dict,
+    payload: dict,
+    timeout_s: float = 30.0,
+    max_turns: int = 8,
+    transport: httpx.BaseTransport | None = None,
+    resolver=socket.getaddrinfo,
+) -> dict:
     """Multi-turn callback. Request carries `transcript` and the next user message under `case.input`;
     response is {message, done?, observation?}. Follow-up user turns come from case.metadata.user_turns."""
     case = payload.get("case", {})
@@ -144,17 +191,31 @@ def call_target_multiturn(url: str, headers: dict, payload: dict, timeout_s: flo
     final_obs: dict | None = None
     for _ in range(max_turns):
         body = {**payload, "transcript": list(transcript), "case": {**case, "input": next_user}}
-        status, raw, _ = http_request("POST", url, headers={"Content-Type": "application/json", **headers},
-                                      json_body=body, timeout_s=timeout_s, transport=transport, resolver=resolver)
+        status, raw, _ = http_request(
+            "POST",
+            url,
+            headers={"Content-Type": "application/json", **headers},
+            json_body=body,
+            timeout_s=timeout_s,
+            transport=transport,
+            resolver=resolver,
+        )
         if status >= 300:
             raise TargetError(f"target returned HTTP {status}")
         try:
             data = json.loads(raw)
         except ValueError as exc:
-            raise TargetError("multiturn target must return JSON {message, done?, observation?}") from exc
+            raise TargetError(
+                "multiturn target must return JSON {message, done?, observation?}"
+            ) from exc
         transcript.append({"role": "user", "content": next_user})
         message = data.get("message", data.get("output", ""))
-        transcript.append({"role": "assistant", "content": message if isinstance(message, str) else json.dumps(message)})
+        transcript.append(
+            {
+                "role": "assistant",
+                "content": message if isinstance(message, str) else json.dumps(message),
+            }
+        )
         if isinstance(data.get("observation"), dict):
             final_obs = data["observation"]
         if data.get("done") or not user_turns:

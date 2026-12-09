@@ -1,6 +1,6 @@
 import pytest
-
 from app import auth
+
 from tests.conftest import BOOTSTRAP
 
 
@@ -36,6 +36,7 @@ def test_projects_me_shape(proj):
 
 def test_key_hashed_at_rest(proj):
     from app import db
+
     row = db.fetchone("SELECT key_hash, prefix FROM api_keys WHERE project_id=%s", (proj.id,))
     assert row["key_hash"] == auth.hash_key(proj.key) and proj.key not in row["key_hash"]
     assert proj.key.startswith(row["prefix"])

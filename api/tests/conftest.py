@@ -17,8 +17,10 @@ BOOTSTRAP = os.environ["EVALPLANE_BOOTSTRAP_TOKEN"]
 def pytest_collection_modifyitems(config, items):
     if DATABASE_URL:
         return
-    skip = pytest.mark.skip(reason="DATABASE_URL is not set: API tests need a real Postgres "
-                                   "(e.g. postgresql://postgres:test@localhost:55432/postgres)")
+    skip = pytest.mark.skip(
+        reason="DATABASE_URL is not set: API tests need a real Postgres "
+        "(e.g. postgresql://postgres:test@localhost:55432/postgres)"
+    )
     for item in items:
         if "no_db" not in item.keywords:
             item.add_marker(skip)
@@ -30,6 +32,7 @@ def _schema():
         yield
         return
     from app import db, migrate
+
     migrate.migrate()
     migrate.migrate()  # idempotent second run
     yield
@@ -38,9 +41,9 @@ def _schema():
 
 @pytest.fixture(scope="session")
 def client():
+    from app.main import app
     from fastapi.testclient import TestClient
 
-    from app.main import app
     return TestClient(app, raise_server_exceptions=False)
 
 
@@ -72,16 +75,22 @@ class Proj:
 
 @pytest.fixture()
 def proj(client):
-    r = client.post("/v1/projects", json={"name": f"p-{uuid.uuid4().hex[:8]}"},
-                    headers={"Authorization": f"Bearer {BOOTSTRAP}"})
+    r = client.post(
+        "/v1/projects",
+        json={"name": f"p-{uuid.uuid4().hex[:8]}"},
+        headers={"Authorization": f"Bearer {BOOTSTRAP}"},
+    )
     assert r.status_code == 201, r.text
     return Proj(client, r.json())
 
 
 @pytest.fixture()
 def other(client):
-    r = client.post("/v1/projects", json={"name": f"o-{uuid.uuid4().hex[:8]}"},
-                    headers={"Authorization": f"Bearer {BOOTSTRAP}"})
+    r = client.post(
+        "/v1/projects",
+        json={"name": f"o-{uuid.uuid4().hex[:8]}"},
+        headers={"Authorization": f"Bearer {BOOTSTRAP}"},
+    )
     return Proj(client, r.json())
 
 

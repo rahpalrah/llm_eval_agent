@@ -1,20 +1,34 @@
-import hashlib
 import json
 
 import httpx
 import pytest
-
-from evalplane_sdk import (AsyncEvalPlane, EvalPlane, EvalPlaneError, GateFailed, assert_gate, gate_markdown,
-                           otlp_settings, parse_retry_after, run_and_gate)
+from evalplane_sdk import (
+    AsyncEvalPlane,
+    EvalPlane,
+    EvalPlaneError,
+    GateFailed,
+    assert_gate,
+    gate_markdown,
+    otlp_settings,
+    parse_retry_after,
+    run_and_gate,
+)
 
 
 def make(handler, **kw):
-    return EvalPlane(api_key="ep_live_x", base_url="http://api.test", transport=httpx.MockTransport(handler),
-                     sleep=lambda s: kw.get("sleeps", []).append(s), **{k: v for k, v in kw.items() if k != "sleeps"})
+    return EvalPlane(
+        api_key="ep_live_x",
+        base_url="http://api.test",
+        transport=httpx.MockTransport(handler),
+        sleep=lambda s: kw.get("sleeps", []).append(s),
+        **{k: v for k, v in kw.items() if k != "sleeps"},
+    )
 
 
 def err(status, code="x", message="m", headers=None):
-    return httpx.Response(status, json={"error": {"code": code, "message": message}}, headers=headers)
+    return httpx.Response(
+        status, json={"error": {"code": code, "message": message}}, headers=headers
+    )
 
 
 def test_auth_query_and_json():
@@ -62,8 +76,11 @@ def test_4xx_not_retried_and_envelope():
 
     def h(req):
         calls.append(1)
-        return httpx.Response(404, json={"error": {"code": "not_found", "message": "no", "details": {"k": 1}}},
-                              headers={"X-Request-ID": "rid"})
+        return httpx.Response(
+            404,
+            json={"error": {"code": "not_found", "message": "no", "details": {"k": 1}}},
+            headers={"X-Request-ID": "rid"},
+        )
 
     with pytest.raises(EvalPlaneError) as ei:
         make(h).get_run("r")
@@ -118,15 +135,31 @@ async def test_async_client_retry_and_pagination():
     async def sl(s):
         sleeps.append(s)
 
-    async with AsyncEvalPlane(api_key="k", base_url="http://api.test", transport=httpx.MockTransport(h), sleep=sl) as c:
+    async with AsyncEvalPlane(
+        api_key="k", base_url="http://api.test", transport=httpx.MockTransport(h), sleep=sl
+    ) as c:
         got = [x async for x in c.list_traces()]
     assert got == ["a", "b", "c"] and len(sleeps) == 1
 
 
-DECISION_OK = {"passed": True, "pass_all_rate": 0.9, "checks": [
-    {"evaluator": "no_pii", "kind": "absolute", "passed": True, "observed": 0}]}
-DECISION_BAD = {"passed": False, "checks": [
-    {"evaluator": "faith", "kind": "non_regression", "passed": False, "observed": -0.08, "ci95": [-0.12, -0.04], "reason": "CI below -0.03"}]}
+DECISION_OK = {
+    "passed": True,
+    "pass_all_rate": 0.9,
+    "checks": [{"evaluator": "no_pii", "kind": "absolute", "passed": True, "observed": 0}],
+}
+DECISION_BAD = {
+    "passed": False,
+    "checks": [
+        {
+            "evaluator": "faith",
+            "kind": "non_regression",
+            "passed": False,
+            "observed": -0.08,
+            "ci95": [-0.12, -0.04],
+            "reason": "CI below -0.03",
+        }
+    ],
+}
 
 
 def test_markdown_and_assert_gate():
@@ -150,7 +183,9 @@ def test_run_and_gate_client_driven():
         if path == "/v1/runs":
             return httpx.Response(202, json={"id": "run-1", "status": "queued"})
         if path == "/v1/datasets/ds1/items":
-            return httpx.Response(200, json={"data": [{"id": "i1"}, {"id": "i2"}], "next_cursor": None})
+            return httpx.Response(
+                200, json={"data": [{"id": "i1"}, {"id": "i2"}], "next_cursor": None}
+            )
         if path.endswith("/observations") or path.endswith("/complete"):
             return httpx.Response(200, json={})
         if path == "/v1/runs/run-1":
@@ -160,8 +195,16 @@ def test_run_and_gate_client_driven():
         return err(404)
 
     c = make(h)
-    decision, run = run_and_gate("ds1", lambda item: {"output": item["id"]}, {"checks": []}, client=c,
-                                 evaluator_ids=["e1"], epochs=2, baseline="main", poll_interval=0)
+    decision, run = run_and_gate(
+        "ds1",
+        lambda item: {"output": item["id"]},
+        {"checks": []},
+        client=c,
+        evaluator_ids=["e1"],
+        epochs=2,
+        baseline="main",
+        poll_interval=0,
+    )
     assert decision["passed"] and run["id"] == "run-1"
     pushed = [b for m, p, b in log if p.endswith("/observations")][0]["observations"]
     assert len(pushed) == 4 and pushed[0]["observation"] == {"output": "i1"}
@@ -178,7 +221,15 @@ def test_run_and_gate_failed_run_raises():
         return httpx.Response(200, json={"id": "r", "status": "failed"})
 
     with pytest.raises(RuntimeError):
-        run_and_gate("ds", None, {"checks": []}, client=make(h), evaluator_ids=["e"], observations=[], poll_interval=0)
+        run_and_gate(
+            "ds",
+            None,
+            {"checks": []},
+            client=make(h),
+            evaluator_ids=["e"],
+            observations=[],
+            poll_interval=0,
+        )
 
 
 def test_otlp_settings():
@@ -208,9 +259,29 @@ def test_ci_main_exit_codes(tmp_path, monkeypatch):
         return err(404)
 
     real = ci.EvalPlane
-    monkeypatch.setattr(ci, "EvalPlane", lambda **kw: real(transport=httpx.MockTransport(h), sleep=lambda s: None, **kw))
-    argv = ["--api-url", "http://api.test", "--api-key", "k", "--dataset", "ds", "--evaluators", "e1,e2",
-            "--policy-file", str(pol), "--observations-file", str(obs), "--baseline", "", "--summary-file", str(summary)]
+    monkeypatch.setattr(
+        ci,
+        "EvalPlane",
+        lambda **kw: real(transport=httpx.MockTransport(h), sleep=lambda s: None, **kw),
+    )
+    argv = [
+        "--api-url",
+        "http://api.test",
+        "--api-key",
+        "k",
+        "--dataset",
+        "ds",
+        "--evaluators",
+        "e1,e2",
+        "--policy-file",
+        str(pol),
+        "--observations-file",
+        str(obs),
+        "--baseline",
+        "",
+        "--summary-file",
+        str(summary),
+    ]
     assert ci.main(argv) == 1
     assert "FAILED" in summary.read_text()
     decision["passed"] = True
