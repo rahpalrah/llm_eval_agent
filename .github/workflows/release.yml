@@ -27,10 +27,10 @@ jobs:
       DEPLOY_ENV: ${{ inputs.environment || 'prod' }}
       RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Azure login (OIDC, no stored secret)
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -50,7 +50,7 @@ jobs:
             -AzureOpenAiEndpoint '${{ vars.AZURE_OPENAI_ENDPOINT }}' `
             -AzureOpenAiDefaultDeployment '${{ vars.AZURE_OPENAI_DEFAULT_DEPLOYMENT }}' `
             -AzureOpenAiModel '${{ vars.AZURE_OPENAI_MODEL }}' `
-            -AzureOpenAiRpm '${{ vars.AZURE_OPENAI_RPM }}' -AzureOpenAiTpm '${{ vars.AZURE_OPENAI_TPM }}' `
+            -AzureOpenAiRpm '${{ vars.AZURE_OPENAI_RPM }}' -AzureOpenAiTpm '${{ vars.AZURE_OPENAI_TPM }}' -AzureOpenAiPricePer1M '${{ vars.AZURE_OPENAI_PRICE_PER_1M }}' `
             -OtelIngestKeyInVault `
             -AlertEmail '${{ vars.ALERT_EMAIL }}' -DeployMonitoring `
             -BakeSeconds ${{ vars.BAKE_SECONDS || 180 }}

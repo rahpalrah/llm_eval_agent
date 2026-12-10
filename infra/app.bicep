@@ -42,6 +42,8 @@ param azureOpenAiModel string = ''
 @description('Requests/minute and tokens/minute quota of the deployment, enforced client-side per process. Empty = unlimited.')
 param azureOpenAiRpm string = ''
 param azureOpenAiTpm string = ''
+@description('Judge price as "input,output" USD per 1M tokens, so judge cost is reported. Empty = built-in table by model name.')
+param azureOpenAiPricePer1M string = ''
 @description('Max seconds a judge call may wait for quota before returning an error result.')
 param azureOpenAiMaxWaitS string = '900'
 @description('Set true only if secret azure-openai-key exists in Key Vault. Leave false for keyless auth.')
@@ -90,6 +92,7 @@ var runtimeEnv = concat([
   { name: 'AZURE_OPENAI_MODEL', value: azureOpenAiModel }
   { name: 'AZURE_OPENAI_RPM', value: azureOpenAiRpm }
   { name: 'AZURE_OPENAI_TPM', value: azureOpenAiTpm }
+  { name: 'AZURE_OPENAI_PRICE_PER_1M', value: azureOpenAiPricePer1M }
   { name: 'AZURE_OPENAI_MAX_WAIT_S', value: azureOpenAiMaxWaitS }
 ], azureOpenAiKeyEnabled ? [
   { name: 'AZURE_OPENAI_API_KEY', secretRef: 'azure-openai-key' }
