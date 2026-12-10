@@ -59,10 +59,23 @@ def _load() -> None:
         importlib.import_module(mod)
 
 
+# Optional on every evaluator: run it only on items whose case.metadata matches, else record
+# `skip` (e.g. {"cluster": ["rag_qa"]}). Skips are dropped from gate aggregates and judge cost.
+APPLIES_TO = {
+    "type": "object",
+    "minProperties": 1,
+    "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": {"type": ["string", "number", "boolean"]},
+    },
+}
+
+
 def schema(properties: dict[str, Any] | None = None, required: list[str] | None = None) -> dict:
     out: dict[str, Any] = {
         "type": "object",
-        "properties": properties or {},
+        "properties": {**(properties or {}), "applies_to": APPLIES_TO},
         "additionalProperties": False,
     }
     if required:

@@ -14,7 +14,7 @@ import sys
 
 from .client import EvalPlane
 from .errors import EvalPlaneError
-from .gate import gate_markdown, run_and_gate
+from .gate import gate_markdown, resolve_dataset_id, resolve_evaluator_ids, run_and_gate
 
 
 def _env(*names: str, default: str | None = None) -> str | None:
@@ -33,11 +33,15 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="evalplane-gate")
     p.add_argument("--api-url", default=_env("EVALPLANE_API_URL", "INPUT_API_URL"))
     p.add_argument("--api-key", default=_env("EVALPLANE_API_KEY", "INPUT_API_KEY"))
-    p.add_argument("--dataset", default=_env("INPUT_DATASET", "EVALPLANE_DATASET"))
+    p.add_argument(
+        "--dataset",
+        default=_env("INPUT_DATASET", "EVALPLANE_DATASET"),
+        help="dataset id or name",
+    )
     p.add_argument(
         "--evaluators",
         default=_env("INPUT_EVALUATORS", "EVALPLANE_EVALUATORS"),
-        help="comma/newline separated evaluator ids",
+        help="comma/newline separated evaluator ids or names",
     )
     p.add_argument("--policy-file", default=_env("INPUT_POLICY_FILE", "EVALPLANE_POLICY_FILE"))
     p.add_argument(
@@ -98,11 +102,11 @@ def main(argv: list[str] | None = None) -> int:
         )
         with EvalPlane(api_key=a.api_key, base_url=a.api_url) as client:
             decision, run = run_and_gate(
-                a.dataset,
+                resolve_dataset_id(client, a.dataset),
                 None,
                 policy,
                 client=client,
-                evaluator_ids=_split(a.evaluators),
+                evaluator_ids=resolve_evaluator_ids(client, _split(a.evaluators)),
                 epochs=a.epochs,
                 baseline=a.baseline,
                 label=a.label,

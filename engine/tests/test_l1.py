@@ -182,3 +182,21 @@ def test_exec_python_isolated_and_no_network(ctx, case):
     assert (
         run("l1.exec_python", {}, c2, out, ctx).label == "pass"
     )  # no tests: just must run cleanly
+
+
+def test_applies_to_skips_items_outside_the_metadata_filter(ctx):
+    from evalplane_engine import build
+    from evalplane_engine.types import EvalCase, Observation
+
+    ev = build({"type": "l1.exact_match", "params": {"applies_to": {"cluster": ["a", "b"]}}})
+    obs = Observation(output="x")
+    hit = ev.evaluate(
+        EvalCase(id="1", input="q", reference="x", metadata={"cluster": "a"}), obs, ctx
+    )
+    assert hit.label == "pass"
+    miss = ev.evaluate(
+        EvalCase(id="2", input="q", reference="x", metadata={"cluster": "c"}), obs, ctx
+    )
+    assert miss.label == "skip" and miss.score is None
+    none = ev.evaluate(EvalCase(id="3", input="q", reference="x"), obs, ctx)
+    assert none.label == "skip"

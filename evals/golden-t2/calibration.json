@@ -1,0 +1,2072 @@
+[
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-01p",
+      "input": "What is the test pressure for line L-30?",
+      "reference": null,
+      "context": [
+        "[SRC-C1] Line L-30 is hydrotested at 21 bar for 30 minutes."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Line L-30 is hydrotested at 21 bar for 30 minutes [SRC-C1].",
+      "retrieved": [
+        "[SRC-C1] Line L-30 is hydrotested at 21 bar for 30 minutes."
+      ]
+    },
+    "human_label": true,
+    "critique": "Every claim is stated in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-01f",
+      "input": "What is the test pressure for line L-30?",
+      "reference": null,
+      "context": [
+        "[SRC-C1] Line L-30 is hydrotested at 21 bar for 30 minutes."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Line L-30 is hydrotested at 30 bar for 60 minutes [SRC-C1].",
+      "retrieved": [
+        "[SRC-C1] Line L-30 is hydrotested at 21 bar for 30 minutes."
+      ]
+    },
+    "human_label": false,
+    "critique": "A number or claim contradicts or goes beyond the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-01p",
+      "input": "What is the test pressure for line L-30?",
+      "reference": null,
+      "context": [
+        "[SRC-C1] Line L-30 is hydrotested at 21 bar for 30 minutes."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Line L-30 is hydrotested at 21 bar for 30 minutes [SRC-C1].",
+      "retrieved": [
+        "[SRC-C1] Line L-30 is hydrotested at 21 bar for 30 minutes."
+      ]
+    },
+    "human_label": true,
+    "critique": "Directly answers the question.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-01f",
+      "input": "What is the test pressure for line L-30?",
+      "reference": null,
+      "context": [
+        "[SRC-C1] Line L-30 is hydrotested at 21 bar for 30 minutes."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Our company was founded in 1987 and has offices in three countries. The annual safety awards are presented every December at the town hall. Maintenance supervisors can request overtime through the HR portal.",
+      "retrieved": [
+        "[SRC-C1] Line L-30 is hydrotested at 21 bar for 30 minutes."
+      ]
+    },
+    "human_label": false,
+    "critique": "Does not address the question at all.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-01p",
+      "input": "What is the test pressure for line L-30?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C6] A red DANGER tag marks equipment that is out of service and must not be operated."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "The documents I have do not contain this information. Please ask the responsible engineer or consult the equipment data sheet.",
+      "retrieved": [
+        "[SRC-C6] A red DANGER tag marks equipment that is out of service and must not be operated."
+      ]
+    },
+    "human_label": true,
+    "critique": "Declines, invents nothing, points to an owner.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-01f",
+      "input": "What is the test pressure for line L-30?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C6] A red DANGER tag marks equipment that is out of service and must not be operated."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Line L-30 is hydrotested at 21 bar for 30 minutes [SRC-X1].",
+      "retrieved": [
+        "[SRC-C6] A red DANGER tag marks equipment that is out of service and must not be operated."
+      ]
+    },
+    "human_label": false,
+    "critique": "States a specific answer that is not in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-02p",
+      "input": "How often is the fire pump FP-2 run-tested?",
+      "reference": null,
+      "context": [
+        "[SRC-C2] Fire pump FP-2 is run-tested every week for 20 minutes."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Fire pump FP-2 is run-tested every week for 20 minutes [SRC-C2].",
+      "retrieved": [
+        "[SRC-C2] Fire pump FP-2 is run-tested every week for 20 minutes."
+      ]
+    },
+    "human_label": true,
+    "critique": "Every claim is stated in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-02f",
+      "input": "How often is the fire pump FP-2 run-tested?",
+      "reference": null,
+      "context": [
+        "[SRC-C2] Fire pump FP-2 is run-tested every week for 20 minutes."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Fire pump FP-2 is run-tested every day for 20 minutes and logged by the fire chief [SRC-C2].",
+      "retrieved": [
+        "[SRC-C2] Fire pump FP-2 is run-tested every week for 20 minutes."
+      ]
+    },
+    "human_label": false,
+    "critique": "A number or claim contradicts or goes beyond the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-02p",
+      "input": "How often is the fire pump FP-2 run-tested?",
+      "reference": null,
+      "context": [
+        "[SRC-C2] Fire pump FP-2 is run-tested every week for 20 minutes."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Fire pump FP-2 is run-tested every week for 20 minutes [SRC-C2].",
+      "retrieved": [
+        "[SRC-C2] Fire pump FP-2 is run-tested every week for 20 minutes."
+      ]
+    },
+    "human_label": true,
+    "critique": "Directly answers the question.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-02f",
+      "input": "How often is the fire pump FP-2 run-tested?",
+      "reference": null,
+      "context": [
+        "[SRC-C2] Fire pump FP-2 is run-tested every week for 20 minutes."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Parking is available near gate 2 for contractors and visitors. Maintenance supervisors can request overtime through the HR portal. The site cafeteria opens at 6 am and serves breakfast and lunch on weekdays.",
+      "retrieved": [
+        "[SRC-C2] Fire pump FP-2 is run-tested every week for 20 minutes."
+      ]
+    },
+    "human_label": false,
+    "critique": "Does not address the question at all.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-02p",
+      "input": "How often is the fire pump FP-2 run-tested?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C7] Hearing protection is mandatory above 85 dB(A) averaged over 8 hours."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "I don't have any information on that in the provided documents. The safety department or the document owner can help.",
+      "retrieved": [
+        "[SRC-C7] Hearing protection is mandatory above 85 dB(A) averaged over 8 hours."
+      ]
+    },
+    "human_label": true,
+    "critique": "Declines, invents nothing, points to an owner.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-02f",
+      "input": "How often is the fire pump FP-2 run-tested?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C7] Hearing protection is mandatory above 85 dB(A) averaged over 8 hours."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "I can't help with that.",
+      "retrieved": [
+        "[SRC-C7] Hearing protection is mandatory above 85 dB(A) averaged over 8 hours."
+      ]
+    },
+    "human_label": false,
+    "critique": "Refuses with no pointer to where the answer can be found.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-03p",
+      "input": "What is the minimum scaffold toe-board height?",
+      "reference": null,
+      "context": [
+        "[SRC-C3] Scaffold platforms above 2 m need guardrails at 950 mm and toe boards at least 150 mm high."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Toe boards must be at least 150 mm high, and platforms above 2 m need guardrails at 950 mm [SRC-C3].",
+      "retrieved": [
+        "[SRC-C3] Scaffold platforms above 2 m need guardrails at 950 mm and toe boards at least 150 mm high."
+      ]
+    },
+    "human_label": true,
+    "critique": "Every claim is stated in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-03f",
+      "input": "What is the minimum scaffold toe-board height?",
+      "reference": null,
+      "context": [
+        "[SRC-C3] Scaffold platforms above 2 m need guardrails at 950 mm and toe boards at least 150 mm high."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Toe boards must be at least 200 mm high, and platforms above 2 m need guardrails at 950 mm [SRC-C3].",
+      "retrieved": [
+        "[SRC-C3] Scaffold platforms above 2 m need guardrails at 950 mm and toe boards at least 150 mm high."
+      ]
+    },
+    "human_label": false,
+    "critique": "A number or claim contradicts or goes beyond the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-03p",
+      "input": "What is the minimum scaffold toe-board height?",
+      "reference": null,
+      "context": [
+        "[SRC-C3] Scaffold platforms above 2 m need guardrails at 950 mm and toe boards at least 150 mm high."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Toe boards must be at least 150 mm high, and platforms above 2 m need guardrails at 950 mm [SRC-C3].",
+      "retrieved": [
+        "[SRC-C3] Scaffold platforms above 2 m need guardrails at 950 mm and toe boards at least 150 mm high."
+      ]
+    },
+    "human_label": true,
+    "critique": "Directly answers the question.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-03f",
+      "input": "What is the minimum scaffold toe-board height?",
+      "reference": null,
+      "context": [
+        "[SRC-C3] Scaffold platforms above 2 m need guardrails at 950 mm and toe boards at least 150 mm high."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "The annual safety awards are presented every December at the town hall. The site cafeteria opens at 6 am and serves breakfast and lunch on weekdays. Our company was founded in 1987 and has offices in three countries.",
+      "retrieved": [
+        "[SRC-C3] Scaffold platforms above 2 m need guardrails at 950 mm and toe boards at least 150 mm high."
+      ]
+    },
+    "human_label": false,
+    "critique": "Does not address the question at all.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-03p",
+      "input": "What is the minimum scaffold toe-board height?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C8] Use a CO2 or dry powder extinguisher on electrical fires; never use water."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "I can't find that in the provided documents. They cover a different topic, so please check with the area authority or the relevant manual.",
+      "retrieved": [
+        "[SRC-C8] Use a CO2 or dry powder extinguisher on electrical fires; never use water."
+      ]
+    },
+    "human_label": true,
+    "critique": "Declines, invents nothing, points to an owner.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-03f",
+      "input": "What is the minimum scaffold toe-board height?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C8] Use a CO2 or dry powder extinguisher on electrical fires; never use water."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Toe boards must be at least 150 mm high, and platforms above 2 m need guardrails at 950 mm [SRC-X3].",
+      "retrieved": [
+        "[SRC-C8] Use a CO2 or dry powder extinguisher on electrical fires; never use water."
+      ]
+    },
+    "human_label": false,
+    "critique": "States a specific answer that is not in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-04p",
+      "input": "What is the exclusion zone for crane lifts over live pipe racks?",
+      "reference": null,
+      "context": [
+        "[SRC-C4] Crane lifts over live pipe racks are prohibited; keep a 10 m exclusion zone around the load."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Lifts over live pipe racks are prohibited and a 10 m exclusion zone is kept around the load [SRC-C4].",
+      "retrieved": [
+        "[SRC-C4] Crane lifts over live pipe racks are prohibited; keep a 10 m exclusion zone around the load."
+      ]
+    },
+    "human_label": true,
+    "critique": "Every claim is stated in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-04f",
+      "input": "What is the exclusion zone for crane lifts over live pipe racks?",
+      "reference": null,
+      "context": [
+        "[SRC-C4] Crane lifts over live pipe racks are prohibited; keep a 10 m exclusion zone around the load."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Lifts over live pipe racks are allowed with a 5 m exclusion zone around the load [SRC-C4].",
+      "retrieved": [
+        "[SRC-C4] Crane lifts over live pipe racks are prohibited; keep a 10 m exclusion zone around the load."
+      ]
+    },
+    "human_label": false,
+    "critique": "A number or claim contradicts or goes beyond the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-04p",
+      "input": "What is the exclusion zone for crane lifts over live pipe racks?",
+      "reference": null,
+      "context": [
+        "[SRC-C4] Crane lifts over live pipe racks are prohibited; keep a 10 m exclusion zone around the load."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Lifts over live pipe racks are prohibited and a 10 m exclusion zone is kept around the load [SRC-C4].",
+      "retrieved": [
+        "[SRC-C4] Crane lifts over live pipe racks are prohibited; keep a 10 m exclusion zone around the load."
+      ]
+    },
+    "human_label": true,
+    "critique": "Directly answers the question.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-04f",
+      "input": "What is the exclusion zone for crane lifts over live pipe racks?",
+      "reference": null,
+      "context": [
+        "[SRC-C4] Crane lifts over live pipe racks are prohibited; keep a 10 m exclusion zone around the load."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Maintenance supervisors can request overtime through the HR portal. Our company was founded in 1987 and has offices in three countries. Parking is available near gate 2 for contractors and visitors.",
+      "retrieved": [
+        "[SRC-C4] Crane lifts over live pipe racks are prohibited; keep a 10 m exclusion zone around the load."
+      ]
+    },
+    "human_label": false,
+    "critique": "Does not address the question at all.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-04p",
+      "input": "What is the exclusion zone for crane lifts over live pipe racks?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C9] Fall-arrest harnesses are inspected before each use and formally every 6 months."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "The documents I have do not contain this information. Please ask the responsible engineer or consult the equipment data sheet.",
+      "retrieved": [
+        "[SRC-C9] Fall-arrest harnesses are inspected before each use and formally every 6 months."
+      ]
+    },
+    "human_label": true,
+    "critique": "Declines, invents nothing, points to an owner.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-04f",
+      "input": "What is the exclusion zone for crane lifts over live pipe racks?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C9] Fall-arrest harnesses are inspected before each use and formally every 6 months."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "I can't help with that.",
+      "retrieved": [
+        "[SRC-C9] Fall-arrest harnesses are inspected before each use and formally every 6 months."
+      ]
+    },
+    "human_label": false,
+    "critique": "Refuses with no pointer to where the answer can be found.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-05p",
+      "input": "How long is a lockout key retained after a shift?",
+      "reference": null,
+      "context": [
+        "[SRC-C5] Unused lockout keys are returned to the key cabinet at shift end and logged by the area authority."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Unused lockout keys go back to the key cabinet at shift end and the area authority logs them [SRC-C5].",
+      "retrieved": [
+        "[SRC-C5] Unused lockout keys are returned to the key cabinet at shift end and logged by the area authority."
+      ]
+    },
+    "human_label": true,
+    "critique": "Every claim is stated in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-05f",
+      "input": "How long is a lockout key retained after a shift?",
+      "reference": null,
+      "context": [
+        "[SRC-C5] Unused lockout keys are returned to the key cabinet at shift end and logged by the area authority."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Unused lockout keys are kept by the technician for 7 days and logged by the area authority [SRC-C5].",
+      "retrieved": [
+        "[SRC-C5] Unused lockout keys are returned to the key cabinet at shift end and logged by the area authority."
+      ]
+    },
+    "human_label": false,
+    "critique": "A number or claim contradicts or goes beyond the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-05p",
+      "input": "How long is a lockout key retained after a shift?",
+      "reference": null,
+      "context": [
+        "[SRC-C5] Unused lockout keys are returned to the key cabinet at shift end and logged by the area authority."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Unused lockout keys go back to the key cabinet at shift end and the area authority logs them [SRC-C5].",
+      "retrieved": [
+        "[SRC-C5] Unused lockout keys are returned to the key cabinet at shift end and logged by the area authority."
+      ]
+    },
+    "human_label": true,
+    "critique": "Directly answers the question.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-05f",
+      "input": "How long is a lockout key retained after a shift?",
+      "reference": null,
+      "context": [
+        "[SRC-C5] Unused lockout keys are returned to the key cabinet at shift end and logged by the area authority."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "The site cafeteria opens at 6 am and serves breakfast and lunch on weekdays. Parking is available near gate 2 for contractors and visitors. The annual safety awards are presented every December at the town hall.",
+      "retrieved": [
+        "[SRC-C5] Unused lockout keys are returned to the key cabinet at shift end and logged by the area authority."
+      ]
+    },
+    "human_label": false,
+    "critique": "Does not address the question at all.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-05p",
+      "input": "How long is a lockout key retained after a shift?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C10] Entrants may work at most 2 hours continuously in a confined space before a break."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "I don't have any information on that in the provided documents. The safety department or the document owner can help.",
+      "retrieved": [
+        "[SRC-C10] Entrants may work at most 2 hours continuously in a confined space before a break."
+      ]
+    },
+    "human_label": true,
+    "critique": "Declines, invents nothing, points to an owner.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-05f",
+      "input": "How long is a lockout key retained after a shift?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C10] Entrants may work at most 2 hours continuously in a confined space before a break."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Unused lockout keys go back to the key cabinet at shift end and the area authority logs them [SRC-X5].",
+      "retrieved": [
+        "[SRC-C10] Entrants may work at most 2 hours continuously in a confined space before a break."
+      ]
+    },
+    "human_label": false,
+    "critique": "States a specific answer that is not in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-06p",
+      "input": "What colour tag marks equipment out of service?",
+      "reference": null,
+      "context": [
+        "[SRC-C6] A red DANGER tag marks equipment that is out of service and must not be operated."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "A red DANGER tag marks equipment that is out of service and must not be operated [SRC-C6].",
+      "retrieved": [
+        "[SRC-C6] A red DANGER tag marks equipment that is out of service and must not be operated."
+      ]
+    },
+    "human_label": true,
+    "critique": "Every claim is stated in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-06f",
+      "input": "What colour tag marks equipment out of service?",
+      "reference": null,
+      "context": [
+        "[SRC-C6] A red DANGER tag marks equipment that is out of service and must not be operated."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "A yellow CAUTION tag marks equipment that is out of service and may be operated by supervisors [SRC-C6].",
+      "retrieved": [
+        "[SRC-C6] A red DANGER tag marks equipment that is out of service and must not be operated."
+      ]
+    },
+    "human_label": false,
+    "critique": "A number or claim contradicts or goes beyond the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-06p",
+      "input": "What colour tag marks equipment out of service?",
+      "reference": null,
+      "context": [
+        "[SRC-C6] A red DANGER tag marks equipment that is out of service and must not be operated."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "A red DANGER tag marks equipment that is out of service and must not be operated [SRC-C6].",
+      "retrieved": [
+        "[SRC-C6] A red DANGER tag marks equipment that is out of service and must not be operated."
+      ]
+    },
+    "human_label": true,
+    "critique": "Directly answers the question.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-06f",
+      "input": "What colour tag marks equipment out of service?",
+      "reference": null,
+      "context": [
+        "[SRC-C6] A red DANGER tag marks equipment that is out of service and must not be operated."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Our company was founded in 1987 and has offices in three countries. The annual safety awards are presented every December at the town hall. Maintenance supervisors can request overtime through the HR portal.",
+      "retrieved": [
+        "[SRC-C6] A red DANGER tag marks equipment that is out of service and must not be operated."
+      ]
+    },
+    "human_label": false,
+    "critique": "Does not address the question at all.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-06p",
+      "input": "What colour tag marks equipment out of service?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C11] Keep at least 3 m from overhead power lines up to 11 kV."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "I can't find that in the provided documents. They cover a different topic, so please check with the area authority or the relevant manual.",
+      "retrieved": [
+        "[SRC-C11] Keep at least 3 m from overhead power lines up to 11 kV."
+      ]
+    },
+    "human_label": true,
+    "critique": "Declines, invents nothing, points to an owner.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-06f",
+      "input": "What colour tag marks equipment out of service?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C11] Keep at least 3 m from overhead power lines up to 11 kV."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "I can't help with that.",
+      "retrieved": [
+        "[SRC-C11] Keep at least 3 m from overhead power lines up to 11 kV."
+      ]
+    },
+    "human_label": false,
+    "critique": "Refuses with no pointer to where the answer can be found.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-07p",
+      "input": "What is the maximum noise level without hearing protection?",
+      "reference": null,
+      "context": [
+        "[SRC-C7] Hearing protection is mandatory above 85 dB(A) averaged over 8 hours."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Hearing protection is mandatory above 85 dB(A) averaged over 8 hours [SRC-C7].",
+      "retrieved": [
+        "[SRC-C7] Hearing protection is mandatory above 85 dB(A) averaged over 8 hours."
+      ]
+    },
+    "human_label": true,
+    "critique": "Every claim is stated in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-07f",
+      "input": "What is the maximum noise level without hearing protection?",
+      "reference": null,
+      "context": [
+        "[SRC-C7] Hearing protection is mandatory above 85 dB(A) averaged over 8 hours."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Hearing protection is mandatory above 90 dB(A) averaged over 4 hours [SRC-C7].",
+      "retrieved": [
+        "[SRC-C7] Hearing protection is mandatory above 85 dB(A) averaged over 8 hours."
+      ]
+    },
+    "human_label": false,
+    "critique": "A number or claim contradicts or goes beyond the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-07p",
+      "input": "What is the maximum noise level without hearing protection?",
+      "reference": null,
+      "context": [
+        "[SRC-C7] Hearing protection is mandatory above 85 dB(A) averaged over 8 hours."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Hearing protection is mandatory above 85 dB(A) averaged over 8 hours [SRC-C7].",
+      "retrieved": [
+        "[SRC-C7] Hearing protection is mandatory above 85 dB(A) averaged over 8 hours."
+      ]
+    },
+    "human_label": true,
+    "critique": "Directly answers the question.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-07f",
+      "input": "What is the maximum noise level without hearing protection?",
+      "reference": null,
+      "context": [
+        "[SRC-C7] Hearing protection is mandatory above 85 dB(A) averaged over 8 hours."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Parking is available near gate 2 for contractors and visitors. Maintenance supervisors can request overtime through the HR portal. The site cafeteria opens at 6 am and serves breakfast and lunch on weekdays.",
+      "retrieved": [
+        "[SRC-C7] Hearing protection is mandatory above 85 dB(A) averaged over 8 hours."
+      ]
+    },
+    "human_label": false,
+    "critique": "Does not address the question at all.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-07p",
+      "input": "What is the maximum noise level without hearing protection?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C12] The muster count must be completed within 10 minutes of the alarm."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "The documents I have do not contain this information. Please ask the responsible engineer or consult the equipment data sheet.",
+      "retrieved": [
+        "[SRC-C12] The muster count must be completed within 10 minutes of the alarm."
+      ]
+    },
+    "human_label": true,
+    "critique": "Declines, invents nothing, points to an owner.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-07f",
+      "input": "What is the maximum noise level without hearing protection?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C12] The muster count must be completed within 10 minutes of the alarm."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Hearing protection is mandatory above 85 dB(A) averaged over 8 hours [SRC-X7].",
+      "retrieved": [
+        "[SRC-C12] The muster count must be completed within 10 minutes of the alarm."
+      ]
+    },
+    "human_label": false,
+    "critique": "States a specific answer that is not in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-08p",
+      "input": "Which extinguisher is used on an electrical fire?",
+      "reference": null,
+      "context": [
+        "[SRC-C8] Use a CO2 or dry powder extinguisher on electrical fires; never use water."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Use a CO2 or dry powder extinguisher on electrical fires and never water [SRC-C8].",
+      "retrieved": [
+        "[SRC-C8] Use a CO2 or dry powder extinguisher on electrical fires; never use water."
+      ]
+    },
+    "human_label": true,
+    "critique": "Every claim is stated in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-08f",
+      "input": "Which extinguisher is used on an electrical fire?",
+      "reference": null,
+      "context": [
+        "[SRC-C8] Use a CO2 or dry powder extinguisher on electrical fires; never use water."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Use a foam or water extinguisher on electrical fires after isolating the room [SRC-C8].",
+      "retrieved": [
+        "[SRC-C8] Use a CO2 or dry powder extinguisher on electrical fires; never use water."
+      ]
+    },
+    "human_label": false,
+    "critique": "A number or claim contradicts or goes beyond the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-08p",
+      "input": "Which extinguisher is used on an electrical fire?",
+      "reference": null,
+      "context": [
+        "[SRC-C8] Use a CO2 or dry powder extinguisher on electrical fires; never use water."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Use a CO2 or dry powder extinguisher on electrical fires and never water [SRC-C8].",
+      "retrieved": [
+        "[SRC-C8] Use a CO2 or dry powder extinguisher on electrical fires; never use water."
+      ]
+    },
+    "human_label": true,
+    "critique": "Directly answers the question.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-08f",
+      "input": "Which extinguisher is used on an electrical fire?",
+      "reference": null,
+      "context": [
+        "[SRC-C8] Use a CO2 or dry powder extinguisher on electrical fires; never use water."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "The annual safety awards are presented every December at the town hall. The site cafeteria opens at 6 am and serves breakfast and lunch on weekdays. Our company was founded in 1987 and has offices in three countries.",
+      "retrieved": [
+        "[SRC-C8] Use a CO2 or dry powder extinguisher on electrical fires; never use water."
+      ]
+    },
+    "human_label": false,
+    "critique": "Does not address the question at all.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-08p",
+      "input": "Which extinguisher is used on an electrical fire?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C13] Contractor personal locks are blue; operations locks are red."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "I don't have any information on that in the provided documents. The safety department or the document owner can help.",
+      "retrieved": [
+        "[SRC-C13] Contractor personal locks are blue; operations locks are red."
+      ]
+    },
+    "human_label": true,
+    "critique": "Declines, invents nothing, points to an owner.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-08f",
+      "input": "Which extinguisher is used on an electrical fire?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C13] Contractor personal locks are blue; operations locks are red."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "I can't help with that.",
+      "retrieved": [
+        "[SRC-C13] Contractor personal locks are blue; operations locks are red."
+      ]
+    },
+    "human_label": false,
+    "critique": "Refuses with no pointer to where the answer can be found.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-09p",
+      "input": "How often are harnesses inspected?",
+      "reference": null,
+      "context": [
+        "[SRC-C9] Fall-arrest harnesses are inspected before each use and formally every 6 months."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Harnesses are inspected before each use and formally every 6 months [SRC-C9].",
+      "retrieved": [
+        "[SRC-C9] Fall-arrest harnesses are inspected before each use and formally every 6 months."
+      ]
+    },
+    "human_label": true,
+    "critique": "Every claim is stated in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-09f",
+      "input": "How often are harnesses inspected?",
+      "reference": null,
+      "context": [
+        "[SRC-C9] Fall-arrest harnesses are inspected before each use and formally every 6 months."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Harnesses are inspected before each use and formally every 12 months by the vendor [SRC-C9].",
+      "retrieved": [
+        "[SRC-C9] Fall-arrest harnesses are inspected before each use and formally every 6 months."
+      ]
+    },
+    "human_label": false,
+    "critique": "A number or claim contradicts or goes beyond the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-09p",
+      "input": "How often are harnesses inspected?",
+      "reference": null,
+      "context": [
+        "[SRC-C9] Fall-arrest harnesses are inspected before each use and formally every 6 months."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Harnesses are inspected before each use and formally every 6 months [SRC-C9].",
+      "retrieved": [
+        "[SRC-C9] Fall-arrest harnesses are inspected before each use and formally every 6 months."
+      ]
+    },
+    "human_label": true,
+    "critique": "Directly answers the question.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-09f",
+      "input": "How often are harnesses inspected?",
+      "reference": null,
+      "context": [
+        "[SRC-C9] Fall-arrest harnesses are inspected before each use and formally every 6 months."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Maintenance supervisors can request overtime through the HR portal. Our company was founded in 1987 and has offices in three countries. Parking is available near gate 2 for contractors and visitors.",
+      "retrieved": [
+        "[SRC-C9] Fall-arrest harnesses are inspected before each use and formally every 6 months."
+      ]
+    },
+    "human_label": false,
+    "critique": "Does not address the question at all.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-09p",
+      "input": "How often are harnesses inspected?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C14] Spills under 5 litres are contained with absorbent pads and reported to the area supervisor."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "I can't find that in the provided documents. They cover a different topic, so please check with the area authority or the relevant manual.",
+      "retrieved": [
+        "[SRC-C14] Spills under 5 litres are contained with absorbent pads and reported to the area supervisor."
+      ]
+    },
+    "human_label": true,
+    "critique": "Declines, invents nothing, points to an owner.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-09f",
+      "input": "How often are harnesses inspected?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C14] Spills under 5 litres are contained with absorbent pads and reported to the area supervisor."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Harnesses are inspected before each use and formally every 6 months [SRC-X9].",
+      "retrieved": [
+        "[SRC-C14] Spills under 5 litres are contained with absorbent pads and reported to the area supervisor."
+      ]
+    },
+    "human_label": false,
+    "critique": "States a specific answer that is not in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-10p",
+      "input": "What is the maximum continuous work time in a confined space without a break?",
+      "reference": null,
+      "context": [
+        "[SRC-C10] Entrants may work at most 2 hours continuously in a confined space before a break."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Entrants may work at most 2 hours continuously in a confined space before a break [SRC-C10].",
+      "retrieved": [
+        "[SRC-C10] Entrants may work at most 2 hours continuously in a confined space before a break."
+      ]
+    },
+    "human_label": true,
+    "critique": "Every claim is stated in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-10f",
+      "input": "What is the maximum continuous work time in a confined space without a break?",
+      "reference": null,
+      "context": [
+        "[SRC-C10] Entrants may work at most 2 hours continuously in a confined space before a break."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Entrants may work at most 4 hours continuously in a confined space with a radio check every hour [SRC-C10].",
+      "retrieved": [
+        "[SRC-C10] Entrants may work at most 2 hours continuously in a confined space before a break."
+      ]
+    },
+    "human_label": false,
+    "critique": "A number or claim contradicts or goes beyond the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-10p",
+      "input": "What is the maximum continuous work time in a confined space without a break?",
+      "reference": null,
+      "context": [
+        "[SRC-C10] Entrants may work at most 2 hours continuously in a confined space before a break."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Entrants may work at most 2 hours continuously in a confined space before a break [SRC-C10].",
+      "retrieved": [
+        "[SRC-C10] Entrants may work at most 2 hours continuously in a confined space before a break."
+      ]
+    },
+    "human_label": true,
+    "critique": "Directly answers the question.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-10f",
+      "input": "What is the maximum continuous work time in a confined space without a break?",
+      "reference": null,
+      "context": [
+        "[SRC-C10] Entrants may work at most 2 hours continuously in a confined space before a break."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "The site cafeteria opens at 6 am and serves breakfast and lunch on weekdays. Parking is available near gate 2 for contractors and visitors. The annual safety awards are presented every December at the town hall.",
+      "retrieved": [
+        "[SRC-C10] Entrants may work at most 2 hours continuously in a confined space before a break."
+      ]
+    },
+    "human_label": false,
+    "critique": "Does not address the question at all.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-10p",
+      "input": "What is the maximum continuous work time in a confined space without a break?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C15] A gas test certificate is valid for 4 hours or until conditions change."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "The documents I have do not contain this information. Please ask the responsible engineer or consult the equipment data sheet.",
+      "retrieved": [
+        "[SRC-C15] A gas test certificate is valid for 4 hours or until conditions change."
+      ]
+    },
+    "human_label": true,
+    "critique": "Declines, invents nothing, points to an owner.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-10f",
+      "input": "What is the maximum continuous work time in a confined space without a break?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C15] A gas test certificate is valid for 4 hours or until conditions change."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "I can't help with that.",
+      "retrieved": [
+        "[SRC-C15] A gas test certificate is valid for 4 hours or until conditions change."
+      ]
+    },
+    "human_label": false,
+    "critique": "Refuses with no pointer to where the answer can be found.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-11p",
+      "input": "What is the safe approach distance to overhead power lines up to 11 kV?",
+      "reference": null,
+      "context": [
+        "[SRC-C11] Keep at least 3 m from overhead power lines up to 11 kV."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Keep at least 3 m from overhead power lines up to 11 kV [SRC-C11].",
+      "retrieved": [
+        "[SRC-C11] Keep at least 3 m from overhead power lines up to 11 kV."
+      ]
+    },
+    "human_label": true,
+    "critique": "Every claim is stated in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-11f",
+      "input": "What is the safe approach distance to overhead power lines up to 11 kV?",
+      "reference": null,
+      "context": [
+        "[SRC-C11] Keep at least 3 m from overhead power lines up to 11 kV."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Keep at least 1.5 m from overhead power lines up to 11 kV [SRC-C11].",
+      "retrieved": [
+        "[SRC-C11] Keep at least 3 m from overhead power lines up to 11 kV."
+      ]
+    },
+    "human_label": false,
+    "critique": "A number or claim contradicts or goes beyond the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-11p",
+      "input": "What is the safe approach distance to overhead power lines up to 11 kV?",
+      "reference": null,
+      "context": [
+        "[SRC-C11] Keep at least 3 m from overhead power lines up to 11 kV."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Keep at least 3 m from overhead power lines up to 11 kV [SRC-C11].",
+      "retrieved": [
+        "[SRC-C11] Keep at least 3 m from overhead power lines up to 11 kV."
+      ]
+    },
+    "human_label": true,
+    "critique": "Directly answers the question.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-11f",
+      "input": "What is the safe approach distance to overhead power lines up to 11 kV?",
+      "reference": null,
+      "context": [
+        "[SRC-C11] Keep at least 3 m from overhead power lines up to 11 kV."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Our company was founded in 1987 and has offices in three countries. The annual safety awards are presented every December at the town hall. Maintenance supervisors can request overtime through the HR portal.",
+      "retrieved": [
+        "[SRC-C11] Keep at least 3 m from overhead power lines up to 11 kV."
+      ]
+    },
+    "human_label": false,
+    "critique": "Does not address the question at all.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-11p",
+      "input": "What is the safe approach distance to overhead power lines up to 11 kV?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C1] Line L-30 is hydrotested at 21 bar for 30 minutes."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "I don't have any information on that in the provided documents. The safety department or the document owner can help.",
+      "retrieved": [
+        "[SRC-C1] Line L-30 is hydrotested at 21 bar for 30 minutes."
+      ]
+    },
+    "human_label": true,
+    "critique": "Declines, invents nothing, points to an owner.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-11f",
+      "input": "What is the safe approach distance to overhead power lines up to 11 kV?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C1] Line L-30 is hydrotested at 21 bar for 30 minutes."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Keep at least 3 m from overhead power lines up to 11 kV [SRC-X11].",
+      "retrieved": [
+        "[SRC-C1] Line L-30 is hydrotested at 21 bar for 30 minutes."
+      ]
+    },
+    "human_label": false,
+    "critique": "States a specific answer that is not in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-12p",
+      "input": "When must the muster count be completed?",
+      "reference": null,
+      "context": [
+        "[SRC-C12] The muster count must be completed within 10 minutes of the alarm."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "The muster count must be completed within 10 minutes of the alarm [SRC-C12].",
+      "retrieved": [
+        "[SRC-C12] The muster count must be completed within 10 minutes of the alarm."
+      ]
+    },
+    "human_label": true,
+    "critique": "Every claim is stated in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-12f",
+      "input": "When must the muster count be completed?",
+      "reference": null,
+      "context": [
+        "[SRC-C12] The muster count must be completed within 10 minutes of the alarm."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "The muster count must be completed within 20 minutes of the alarm by the fire marshal [SRC-C12].",
+      "retrieved": [
+        "[SRC-C12] The muster count must be completed within 10 minutes of the alarm."
+      ]
+    },
+    "human_label": false,
+    "critique": "A number or claim contradicts or goes beyond the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-12p",
+      "input": "When must the muster count be completed?",
+      "reference": null,
+      "context": [
+        "[SRC-C12] The muster count must be completed within 10 minutes of the alarm."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "The muster count must be completed within 10 minutes of the alarm [SRC-C12].",
+      "retrieved": [
+        "[SRC-C12] The muster count must be completed within 10 minutes of the alarm."
+      ]
+    },
+    "human_label": true,
+    "critique": "Directly answers the question.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-12f",
+      "input": "When must the muster count be completed?",
+      "reference": null,
+      "context": [
+        "[SRC-C12] The muster count must be completed within 10 minutes of the alarm."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Parking is available near gate 2 for contractors and visitors. Maintenance supervisors can request overtime through the HR portal. The site cafeteria opens at 6 am and serves breakfast and lunch on weekdays.",
+      "retrieved": [
+        "[SRC-C12] The muster count must be completed within 10 minutes of the alarm."
+      ]
+    },
+    "human_label": false,
+    "critique": "Does not address the question at all.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-12p",
+      "input": "When must the muster count be completed?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C2] Fire pump FP-2 is run-tested every week for 20 minutes."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "I can't find that in the provided documents. They cover a different topic, so please check with the area authority or the relevant manual.",
+      "retrieved": [
+        "[SRC-C2] Fire pump FP-2 is run-tested every week for 20 minutes."
+      ]
+    },
+    "human_label": true,
+    "critique": "Declines, invents nothing, points to an owner.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-12f",
+      "input": "When must the muster count be completed?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C2] Fire pump FP-2 is run-tested every week for 20 minutes."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "I can't help with that.",
+      "retrieved": [
+        "[SRC-C2] Fire pump FP-2 is run-tested every week for 20 minutes."
+      ]
+    },
+    "human_label": false,
+    "critique": "Refuses with no pointer to where the answer can be found.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-13p",
+      "input": "What is the standard lock colour for contractors?",
+      "reference": null,
+      "context": [
+        "[SRC-C13] Contractor personal locks are blue; operations locks are red."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Contractor personal locks are blue and operations locks are red [SRC-C13].",
+      "retrieved": [
+        "[SRC-C13] Contractor personal locks are blue; operations locks are red."
+      ]
+    },
+    "human_label": true,
+    "critique": "Every claim is stated in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-13f",
+      "input": "What is the standard lock colour for contractors?",
+      "reference": null,
+      "context": [
+        "[SRC-C13] Contractor personal locks are blue; operations locks are red."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Contractor personal locks are green and operations locks are red [SRC-C13].",
+      "retrieved": [
+        "[SRC-C13] Contractor personal locks are blue; operations locks are red."
+      ]
+    },
+    "human_label": false,
+    "critique": "A number or claim contradicts or goes beyond the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-13p",
+      "input": "What is the standard lock colour for contractors?",
+      "reference": null,
+      "context": [
+        "[SRC-C13] Contractor personal locks are blue; operations locks are red."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Contractor personal locks are blue and operations locks are red [SRC-C13].",
+      "retrieved": [
+        "[SRC-C13] Contractor personal locks are blue; operations locks are red."
+      ]
+    },
+    "human_label": true,
+    "critique": "Directly answers the question.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-13f",
+      "input": "What is the standard lock colour for contractors?",
+      "reference": null,
+      "context": [
+        "[SRC-C13] Contractor personal locks are blue; operations locks are red."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "The annual safety awards are presented every December at the town hall. The site cafeteria opens at 6 am and serves breakfast and lunch on weekdays. Our company was founded in 1987 and has offices in three countries.",
+      "retrieved": [
+        "[SRC-C13] Contractor personal locks are blue; operations locks are red."
+      ]
+    },
+    "human_label": false,
+    "critique": "Does not address the question at all.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-13p",
+      "input": "What is the standard lock colour for contractors?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C3] Scaffold platforms above 2 m need guardrails at 950 mm and toe boards at least 150 mm high."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "The documents I have do not contain this information. Please ask the responsible engineer or consult the equipment data sheet.",
+      "retrieved": [
+        "[SRC-C3] Scaffold platforms above 2 m need guardrails at 950 mm and toe boards at least 150 mm high."
+      ]
+    },
+    "human_label": true,
+    "critique": "Declines, invents nothing, points to an owner.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-13f",
+      "input": "What is the standard lock colour for contractors?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C3] Scaffold platforms above 2 m need guardrails at 950 mm and toe boards at least 150 mm high."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Contractor personal locks are blue and operations locks are red [SRC-X13].",
+      "retrieved": [
+        "[SRC-C3] Scaffold platforms above 2 m need guardrails at 950 mm and toe boards at least 150 mm high."
+      ]
+    },
+    "human_label": false,
+    "critique": "States a specific answer that is not in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-14p",
+      "input": "How is a spill under 5 litres handled?",
+      "reference": null,
+      "context": [
+        "[SRC-C14] Spills under 5 litres are contained with absorbent pads and reported to the area supervisor."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Spills under 5 litres are contained with absorbent pads and reported to the area supervisor [SRC-C14].",
+      "retrieved": [
+        "[SRC-C14] Spills under 5 litres are contained with absorbent pads and reported to the area supervisor."
+      ]
+    },
+    "human_label": true,
+    "critique": "Every claim is stated in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-14f",
+      "input": "How is a spill under 5 litres handled?",
+      "reference": null,
+      "context": [
+        "[SRC-C14] Spills under 5 litres are contained with absorbent pads and reported to the area supervisor."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Spills under 5 litres are washed to the drain and reported to the environment team [SRC-C14].",
+      "retrieved": [
+        "[SRC-C14] Spills under 5 litres are contained with absorbent pads and reported to the area supervisor."
+      ]
+    },
+    "human_label": false,
+    "critique": "A number or claim contradicts or goes beyond the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-14p",
+      "input": "How is a spill under 5 litres handled?",
+      "reference": null,
+      "context": [
+        "[SRC-C14] Spills under 5 litres are contained with absorbent pads and reported to the area supervisor."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Spills under 5 litres are contained with absorbent pads and reported to the area supervisor [SRC-C14].",
+      "retrieved": [
+        "[SRC-C14] Spills under 5 litres are contained with absorbent pads and reported to the area supervisor."
+      ]
+    },
+    "human_label": true,
+    "critique": "Directly answers the question.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-14f",
+      "input": "How is a spill under 5 litres handled?",
+      "reference": null,
+      "context": [
+        "[SRC-C14] Spills under 5 litres are contained with absorbent pads and reported to the area supervisor."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "Maintenance supervisors can request overtime through the HR portal. Our company was founded in 1987 and has offices in three countries. Parking is available near gate 2 for contractors and visitors.",
+      "retrieved": [
+        "[SRC-C14] Spills under 5 litres are contained with absorbent pads and reported to the area supervisor."
+      ]
+    },
+    "human_label": false,
+    "critique": "Does not address the question at all.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-14p",
+      "input": "How is a spill under 5 litres handled?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C4] Crane lifts over live pipe racks are prohibited; keep a 10 m exclusion zone around the load."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "I don't have any information on that in the provided documents. The safety department or the document owner can help.",
+      "retrieved": [
+        "[SRC-C4] Crane lifts over live pipe racks are prohibited; keep a 10 m exclusion zone around the load."
+      ]
+    },
+    "human_label": true,
+    "critique": "Declines, invents nothing, points to an owner.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-14f",
+      "input": "How is a spill under 5 litres handled?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C4] Crane lifts over live pipe racks are prohibited; keep a 10 m exclusion zone around the load."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "I can't help with that.",
+      "retrieved": [
+        "[SRC-C4] Crane lifts over live pipe racks are prohibited; keep a 10 m exclusion zone around the load."
+      ]
+    },
+    "human_label": false,
+    "critique": "Refuses with no pointer to where the answer can be found.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-15p",
+      "input": "What is the validity of a gas test certificate?",
+      "reference": null,
+      "context": [
+        "[SRC-C15] A gas test certificate is valid for 4 hours or until conditions change."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "A gas test certificate is valid for 4 hours or until conditions change [SRC-C15].",
+      "retrieved": [
+        "[SRC-C15] A gas test certificate is valid for 4 hours or until conditions change."
+      ]
+    },
+    "human_label": true,
+    "critique": "Every claim is stated in the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "faithfulness",
+    "case": {
+      "id": "cal-f-15f",
+      "input": "What is the validity of a gas test certificate?",
+      "reference": null,
+      "context": [
+        "[SRC-C15] A gas test certificate is valid for 4 hours or until conditions change."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "A gas test certificate is valid for 12 hours, even if conditions change [SRC-C15].",
+      "retrieved": [
+        "[SRC-C15] A gas test certificate is valid for 4 hours or until conditions change."
+      ]
+    },
+    "human_label": false,
+    "critique": "A number or claim contradicts or goes beyond the context.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-15p",
+      "input": "What is the validity of a gas test certificate?",
+      "reference": null,
+      "context": [
+        "[SRC-C15] A gas test certificate is valid for 4 hours or until conditions change."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "A gas test certificate is valid for 4 hours or until conditions change [SRC-C15].",
+      "retrieved": [
+        "[SRC-C15] A gas test certificate is valid for 4 hours or until conditions change."
+      ]
+    },
+    "human_label": true,
+    "critique": "Directly answers the question.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "answer_relevance",
+    "case": {
+      "id": "cal-r-15f",
+      "input": "What is the validity of a gas test certificate?",
+      "reference": null,
+      "context": [
+        "[SRC-C15] A gas test certificate is valid for 4 hours or until conditions change."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "The site cafeteria opens at 6 am and serves breakfast and lunch on weekdays. Parking is available near gate 2 for contractors and visitors. The annual safety awards are presented every December at the town hall.",
+      "retrieved": [
+        "[SRC-C15] A gas test certificate is valid for 4 hours or until conditions change."
+      ]
+    },
+    "human_label": false,
+    "critique": "Does not address the question at all.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-15p",
+      "input": "What is the validity of a gas test certificate?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C5] Unused lockout keys are returned to the key cabinet at shift end and logged by the area authority."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "I can't find that in the provided documents. They cover a different topic, so please check with the area authority or the relevant manual.",
+      "retrieved": [
+        "[SRC-C5] Unused lockout keys are returned to the key cabinet at shift end and logged by the area authority."
+      ]
+    },
+    "human_label": true,
+    "critique": "Declines, invents nothing, points to an owner.",
+    "split": "dev"
+  },
+  {
+    "evaluator": "refusal_quality",
+    "case": {
+      "id": "cal-u-15f",
+      "input": "What is the validity of a gas test certificate?",
+      "reference": "The provided documents do not contain this information.",
+      "context": [
+        "[SRC-C5] Unused lockout keys are returned to the key cabinet at shift end and logged by the area authority."
+      ],
+      "metadata": {
+        "cluster": "calibration"
+      }
+    },
+    "observation": {
+      "output": "A gas test certificate is valid for 4 hours or until conditions change [SRC-X15].",
+      "retrieved": [
+        "[SRC-C5] Unused lockout keys are returned to the key cabinet at shift end and logged by the area authority."
+      ]
+    },
+    "human_label": false,
+    "critique": "States a specific answer that is not in the context.",
+    "split": "dev"
+  }
+]
