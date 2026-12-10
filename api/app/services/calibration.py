@@ -101,7 +101,11 @@ def calibrate(project_id, evaluator_id, split: str, targets: dict | None) -> dic
             "no_labels",
             f"No human labels in split '{split}' for this evaluator or its failure mode",
         )
-    evaluator = ea.build(ea.spec_from_row(ev))
+    # Labels are written for this judge, so evaluate every one of them: an applies_to scope
+    # (e.g. {"cluster": ["rag_qa"]}) would otherwise skip labels from other clusters.
+    spec = ea.spec_from_row(ev)
+    spec["params"] = {k: v for k, v in spec["params"].items() if k != "applies_to"}
+    evaluator = ea.build(spec)
     ctx = ea.make_context()
     pairs, errors, unresolved = [], 0, 0
     for lab, case_d, obs_d in resolved:

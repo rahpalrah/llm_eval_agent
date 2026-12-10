@@ -20,6 +20,15 @@ def _fmt(v: Any) -> str:
     return str(v)
 
 
+def unwrap_decision(resp: dict) -> dict:
+    """POST /v1/gates/evaluate returns the stored gate record {id, ..., decision: {passed,
+    checks, pass_all_rate}}; callers want the decision. A bare decision is returned as is."""
+    inner = resp.get("decision") if isinstance(resp, dict) else None
+    if isinstance(inner, dict):
+        return {**inner, "gate_id": resp.get("id")}
+    return resp
+
+
 def gate_markdown(decision: dict, run: dict | None = None, title: str = "EvalPlane gate") -> str:
     """Markdown table: one row per check with observed value, 95% CI and pass/fail."""
     ok = decision.get("passed")
@@ -220,7 +229,7 @@ def run_and_gate(
         if run.get("status") != "succeeded":
             raise RuntimeError(f"run {run['id']} ended with status {run.get('status')}")
         decision = client.evaluate_gate(run["id"], policy, baseline_run_id=baseline_id)
-        return decision, run
+        return unwrap_decision(decision), run
     finally:
         if own:
             client.close()
@@ -284,4 +293,5 @@ async def arun_and_gate(
     run = await client.wait_for_run(run["id"], interval=poll_interval, timeout=wait_timeout)
     if run.get("status") != "succeeded":
         raise RuntimeError(f"run {run['id']} ended with status {run.get('status')}")
-    return await client.evaluate_gate(run["id"], policy, baseline_run_id=baseline_id), run
+    decision = await client.evaluate_gate(run["id"], policy, baseline_run_id=baseline_id)
+    return unwrap_decision(decision), run

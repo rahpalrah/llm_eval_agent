@@ -168,3 +168,14 @@ def test_labels_from_traces_and_auto_split(proj):
         {"labels": [{"item_ref": {"trace_id": "missing"}, "human_label": True}]},
     )
     assert bad.status_code == 422
+
+
+def test_calibration_ignores_applies_to_scope(proj):
+    # Labels carry no matching metadata; a scoped judge must still evaluate them all.
+    ev = make_evaluator(
+        proj, "scoped", "l3.binary_judge", {**JUDGE, "applies_to": {"cluster": ["rag_qa"]}}
+    )
+    proj.post("/v1/calibration/labels", {"labels": labels(ev["id"])})
+    cal = proj.post(f"/v1/evaluators/{ev['id']}/calibrate?wait=true", {"split": "dev"})
+    assert cal.status_code == 201, cal.text
+    assert cal.json()["metrics"]["n"] == 16 and cal.json()["passed"] is True

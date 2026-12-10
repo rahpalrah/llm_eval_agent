@@ -191,7 +191,8 @@ def test_run_and_gate_client_driven():
         if path == "/v1/runs/run-1":
             return httpx.Response(200, json={"id": "run-1", "status": "succeeded"})
         if path == "/v1/gates/evaluate":
-            return httpx.Response(200, json=DECISION_OK)
+            # the real API wraps the decision in the stored gate record
+            return httpx.Response(200, json={"id": "g1", "decision": DECISION_OK})
         return err(404)
 
     c = make(h)
@@ -347,3 +348,13 @@ def test_ci_main_resolves_dataset_and_evaluator_names(tmp_path, monkeypatch):
     # unknown names are an infrastructure error (exit 2), not a silent pass-through
     assert ci.main([*argv[:-6], "--evaluators", "nope", *argv[-6:]]) == 2
     assert ci.main([*argv[:4], "--dataset", "missing", *argv[6:]]) == 2
+
+
+def test_unwrap_decision_handles_record_and_bare():
+    from evalplane_sdk.gate import unwrap_decision
+
+    rec = {"id": "g1", "candidate_run_id": "r", "decision": DECISION_OK}
+    assert unwrap_decision(rec)["passed"] is True
+    assert unwrap_decision(rec)["checks"] == DECISION_OK["checks"]
+    assert unwrap_decision(rec)["gate_id"] == "g1"
+    assert unwrap_decision(DECISION_BAD) is DECISION_BAD
