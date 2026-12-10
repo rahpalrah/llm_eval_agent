@@ -8,6 +8,7 @@ from .gate import (
     resolve_dataset_id,
     resolve_evaluator_ids,
     run_and_gate,
+    unwrap_decision,
 )
 from .otel import configure_otel, make_exporter, otlp_settings
 
@@ -20,6 +21,7 @@ __all__ = [
     "arun_and_gate",
     "assert_gate",
     "gate_markdown",
+    "unwrap_decision",
     "resolve_baseline",
     "resolve_dataset_id",
     "resolve_evaluator_ids",
