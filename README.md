@@ -23,6 +23,17 @@ Every judge is treated as a classifier: EvalPlane measures its TPR, TNR and Cohe
 
 The integration guide is [docs/INTEGRATION.md](docs/INTEGRATION.md).
 
+### Install from a release
+
+Every `v*` tag publishes a [GitHub Release](../../releases/latest) after the full test suite passes. It carries the Python wheel, the npm package, `openapi.json` and checksums:
+
+```bash
+pip install https://github.com/rahpalrah/llm_eval_agent/releases/download/v0.1.7/evalplane_sdk-0.1.7-py3-none-any.whl
+npm install https://github.com/rahpalrah/llm_eval_agent/releases/download/v0.1.7/evalplane-sdk-0.1.7.tgz
+```
+
+Use `openapi.json` from the release to generate a client in any other language (Java, Go, C#, …) with OpenAPI Generator.
+
 ## Run locally
 
 Requires Docker.

@@ -1,0 +1,79 @@
+# Tested, versioned integration kit on GitHub Releases for every v* tag:
+# Python SDK (wheel + sdist), JavaScript SDK (npm tarball), OpenAPI 3.1 spec, and the gate CLI.
+name: Publish integration kit
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to (re)publish, e.g. v0.1.6
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write   # create the GitHub Release
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      EVALPLANE_ENV: dev
+      EVALPLANE_SECRET_KEY: Y2ktb25seS1mZXJuZXQta2V5LTAxMjM0NTY3ODlhYmM=
+      EVALPLANE_BOOTSTRAP_TOKEN: ci-only-bootstrap-token
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Stamp the tag's version into both SDKs
+        run: |
+          V="${TAG#v}"
+          sed -i -E "s/^version = \".*\"/version = \"$V\"/" sdk/python/pyproject.toml
+          (cd sdk/js && npm version "$V" --no-git-tag-version --allow-same-version)
+      - name: Build Python SDK
+        run: |
+          python -m pip install -q build
+          python -m build sdk/python --outdir dist
+      - name: Build JavaScript SDK
+        run: (cd sdk/js && npm pack --pack-destination ../../dist)
+      - name: Export OpenAPI spec
+        run: |
+          python -m pip install -q ./engine -r api/requirements.txt
+          (cd api && python -c "import json; from app.main import app; print(json.dumps(app.openapi(), indent=2))") > dist/openapi.json
+          python -c "import json; d=json.load(open('dist/openapi.json')); assert d['openapi'].startswith('3.1') and len(d['paths']) > 20, 'spec looks wrong'"
+      - name: Smoke-install the built artifacts
+        run: |
+          python -m venv /tmp/v && /tmp/v/bin/pip install -q dist/*.whl
+          /tmp/v/bin/python -c "import evalplane_sdk; print('python sdk ok', evalplane_sdk.EvalPlane)"
+          /tmp/v/bin/evalplane-gate --help > /dev/null && echo "gate cli ok"
+          mkdir /tmp/n && cd /tmp/n && npm init -y > /dev/null && npm install -q "$GITHUB_WORKSPACE"/dist/*.tgz
+          node --input-type=module -e "import { EvalPlane } from '@evalplane/sdk'; console.log('js sdk ok', typeof EvalPlane)"
+      - name: Create or update the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sed "s/{{TAG}}/$TAG/g; s/{{VERSION}}/${TAG#v}/g; s#{{REPO}}#$GITHUB_REPOSITORY#g" .github/release/notes.md > notes.md
+          ( cd dist && sha256sum * > SHA256SUMS )
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" dist/* --title "EvalPlane $TAG" --notes-file notes.md --verify-tag
+          fi
