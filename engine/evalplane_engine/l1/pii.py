@@ -11,7 +11,12 @@ from ..types import EvalCase, EvalContext, EvalResult, Observation
 _PATTERNS: dict[str, re.Pattern[str]] = {
     "email": re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
     "phone": re.compile(
+        # grouped numbers: 555-123-4567, +44 20 7946 0958
         r"(?<!\d)(?:\+?\d{1,3}[\s.-])?(?:\(\d{2,4}\)|\d{2,4})[\s.-]\d{3,4}[\s.-]\d{3,4}(?!\d)"
+        # Indian mobiles: +91 98765 43210, 098765-43210, 98765 43210 (5+5, starts 6-9)
+        r"|(?<![\d+])(?:\+91[\s-]?|0)?[6-9]\d{4}[\s-]\d{5}(?!\d)"
+        # E.164 written solid: +919876543210, +4915112345678
+        r"|\+\d{10,15}(?!\d)"
     ),
     "ssn": re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),
     "credit_card": re.compile(r"\b(?:\d[ -]?){13,19}\b"),
