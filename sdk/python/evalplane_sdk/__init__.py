@@ -1,6 +1,14 @@
 from .client import AsyncEvalPlane, EvalPlane, parse_retry_after
 from .errors import EvalPlaneError, GateFailed
-from .gate import arun_and_gate, assert_gate, gate_markdown, resolve_baseline, run_and_gate
+from .gate import (
+    arun_and_gate,
+    assert_gate,
+    gate_markdown,
+    resolve_baseline,
+    resolve_dataset_id,
+    resolve_evaluator_ids,
+    run_and_gate,
+)
 from .otel import configure_otel, make_exporter, otlp_settings
 
 __all__ = [
@@ -13,6 +21,8 @@ __all__ = [
     "assert_gate",
     "gate_markdown",
     "resolve_baseline",
+    "resolve_dataset_id",
+    "resolve_evaluator_ids",
     "configure_otel",
     "make_exporter",
     "otlp_settings",

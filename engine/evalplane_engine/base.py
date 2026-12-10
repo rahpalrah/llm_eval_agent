@@ -70,9 +70,16 @@ class BaseEvaluator:
             return as_text(case.input)
         return as_text(obs.output)
 
+    def applies(self, case: EvalCase) -> bool:
+        """params.applies_to = {metadata_key: [allowed values]}; every key must match."""
+        rules = self.params.get("applies_to") or {}
+        return all(case.metadata.get(k) in allowed for k, allowed in rules.items())
+
     # -- public --------------------------------------------------------------------------
     def evaluate(self, case: EvalCase, obs: Observation, ctx: EvalContext) -> EvalResult:
         start = time.perf_counter()
+        if not self.applies(case):
+            return self.result("skip", None, f"not applicable: {self.params['applies_to']}")
         try:
             res = self._evaluate(case, obs, ctx)
         except Exception as exc:  # noqa: BLE001 - contract: evaluators never raise

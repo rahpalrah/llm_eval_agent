@@ -102,6 +102,27 @@ def _run_body(
     return body
 
 
+def resolve_dataset_id(client: EvalPlane, dataset: str) -> str:
+    """A dataset id, or a dataset name (looked up with GET /v1/datasets)."""
+    if _UUID.match(dataset):
+        return dataset
+    for d in client.list_datasets():
+        if d.get("name") == dataset:
+            return d["id"]
+    raise ValueError(f"no dataset named {dataset!r}")
+
+
+def resolve_evaluator_ids(client: EvalPlane, evaluators: list[str]) -> list[str]:
+    """Evaluator ids, or names (latest non-retired version of each, GET /v1/evaluators)."""
+    if all(_UUID.match(e) for e in evaluators):
+        return list(evaluators)
+    by_name = {e["name"]: e["id"] for e in client.list_evaluators() if e.get("status") != "retired"}
+    missing = [e for e in evaluators if not _UUID.match(e) and e not in by_name]
+    if missing:
+        raise ValueError(f"no evaluator named {', '.join(map(repr, missing))}")
+    return [e if _UUID.match(e) else by_name[e] for e in evaluators]
+
+
 def resolve_baseline(client: EvalPlane, baseline: str | None) -> str | None:
     """A run id, or a run label (newest succeeded run with that label; assumes GET /v1/runs?label=)."""
     if not baseline:

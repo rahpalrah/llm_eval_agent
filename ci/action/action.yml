@@ -13,10 +13,10 @@ inputs:
     description: EvalPlane API key with role operator or admin. Pass from a secret.
     required: true
   dataset:
-    description: Dataset id to evaluate.
+    description: Dataset id or dataset name to evaluate.
     required: true
   evaluators:
-    description: Comma or newline separated evaluator ids.
+    description: Comma or newline separated evaluator ids or names (names resolve to the latest non-retired version).
     required: true
   policy-file:
     description: Path to the gate policy JSON (see ci/examples/gate-policy.json).

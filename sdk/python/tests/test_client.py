@@ -238,6 +238,11 @@ def test_otlp_settings():
     assert s["headers"] == {"Authorization": "Bearer k"}
 
 
+DS_ID = "11111111-1111-1111-1111-111111111111"
+E1_ID = "22222222-2222-2222-2222-222222222221"
+E2_ID = "22222222-2222-2222-2222-222222222222"
+
+
 def test_ci_main_exit_codes(tmp_path, monkeypatch):
     from evalplane_sdk import ci
 
@@ -270,9 +275,9 @@ def test_ci_main_exit_codes(tmp_path, monkeypatch):
         "--api-key",
         "k",
         "--dataset",
-        "ds",
+        DS_ID,
         "--evaluators",
-        "e1,e2",
+        f"{E1_ID},{E2_ID}",
         "--policy-file",
         str(pol),
         "--observations-file",
@@ -287,3 +292,58 @@ def test_ci_main_exit_codes(tmp_path, monkeypatch):
     decision["passed"] = True
     assert ci.main(argv) == 0
     assert ci.main(argv[:2]) == 2
+
+
+def test_ci_main_resolves_dataset_and_evaluator_names(tmp_path, monkeypatch):
+    from evalplane_sdk import ci
+
+    pol = tmp_path / "p.json"
+    pol.write_text('{"checks": []}')
+    obs = tmp_path / "o.jsonl"
+    obs.write_text('{"item_id": "i1", "observation": {"output": "x"}}' + chr(10))
+    created = []
+
+    def h(req):
+        p = req.url.path
+        if p == "/v1/datasets":
+            data = [{"id": "other", "name": "x"}, {"id": DS_ID, "name": "golden-t2"}]
+            return httpx.Response(200, json={"data": data, "next_cursor": None})
+        if p == "/v1/evaluators":
+            data = [
+                {"id": E1_ID, "name": "no_pii", "status": "shadow"},
+                {"id": E2_ID, "name": "faithfulness", "status": "gating"},
+                {"id": "retired-id", "name": "old", "status": "retired"},
+            ]
+            return httpx.Response(200, json={"data": data, "next_cursor": None})
+        if p == "/v1/runs" and req.method == "GET":
+            return httpx.Response(200, json={"data": [], "next_cursor": None})
+        if p == "/v1/runs":
+            created.append(json.loads(req.content))
+            return httpx.Response(202, json={"id": "r1", "status": "queued"})
+        if p == "/v1/runs/r1":
+            return httpx.Response(200, json={"id": "r1", "status": "succeeded"})
+        if p == "/v1/gates/evaluate":
+            return httpx.Response(200, json={"passed": True, "checks": []})
+        return err(404)
+
+    real = ci.EvalPlane
+    monkeypatch.setattr(
+        ci,
+        "EvalPlane",
+        lambda **kw: real(transport=httpx.MockTransport(h), sleep=lambda s: None, **kw),
+    )
+    argv = [
+        "--api-url", "http://api.test", "--api-key", "k",
+        "--dataset", "golden-t2",
+        "--evaluators", "no_pii,faithfulness",
+        "--policy-file", str(pol),
+        "--observations-file", str(obs),
+        "--baseline", "nightly-t2",
+        "--summary-file", "",
+    ]  # fmt: skip
+    assert ci.main(argv) == 0
+    assert created[0]["dataset_id"] == DS_ID
+    assert created[0]["evaluator_ids"] == [E1_ID, E2_ID]
+    # unknown names are an infrastructure error (exit 2), not a silent pass-through
+    assert ci.main([*argv[:-6], "--evaluators", "nope", *argv[-6:]]) == 2
+    assert ci.main([*argv[:4], "--dataset", "missing", *argv[6:]]) == 2

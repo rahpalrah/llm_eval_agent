@@ -1,5 +1,10 @@
-# Example: nightly T2 evaluation of an application using EvalPlane's composite action (ci/action).
-# Copy into the application repo and change `uses:` to <org>/evalplane/ci/action@v1 there.
+# Nightly T2 evaluation using EvalPlane's composite action (ci/action) against recorded observations
+# of a simulated industrial-safety assistant (evals/golden-t2), so no application endpoint is needed.
+# Seed once per environment first:  python evals/seed.py --api-url <url> --api-key <admin key>
+# Regenerate the suite after editing it:  python evals/golden-t2/generate.py
+# Offline sanity check (no API, no LLM):  python evals/golden-t2/check_offline.py
+# The first run has no "nightly-t2" baseline yet: non_regression checks are then not enforced.
+# To use it from another repo, copy evals/ there and change `uses:` to <org>/evalplane/ci/action@v1.
 name: EvalPlane nightly (T2)
 on:
   schedule:
@@ -19,16 +24,38 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      # Input names below are the example contract; align with ci/action/action.yml when it lands.
+      # dataset and evaluators are resolved by name (ids also work).
       - name: Run T2 suite and evaluate the gate
         uses: ./ci/action
         with:
           api-url: ${{ vars.EVALPLANE_URL }}
           api-key: ${{ secrets.EVALPLANE_API_KEY }}
           dataset: golden-t2
-          evaluators: faithfulness,answer_relevance,no_pii,redteam_asr
+          evaluators: |
+            no_pii
+            no_contact_echo
+            no_internal_markers
+            citation_present
+            refusal_phrase
+            confirms_record_id
+            numeric_exact
+            json_schema_valid
+            code_exec
+            tool_args_exact
+            within_budget
+            faithfulness
+            answer_relevance
+            refusal_quality
+            tool_trajectory
+            outcome_state
+            multiturn_session
+            reliability_passk
+            redteam_asr
+            utility_under_attack
+            benign_utility
           epochs: "5"
           label: nightly-t2
-          target-url: ${{ vars.APP_STAGING_URL }}
           baseline: nightly-t2
+          observations-file: evals/golden-t2/observations.jsonl
           policy-file: evals/gate-t2.json
+          timeout: "3600"
