@@ -121,3 +121,12 @@ def test_build_azure_limiter_scope(monkeypatch):
     assert isinstance(build_azure_limiter(30), FallbackLimiter)
     monkeypatch.delenv("DATABASE_URL")
     assert build_azure_limiter(30) is None
+
+
+def test_compute_slot_terminates_when_window_shift_rounds_down():
+    from app.ratelimit import compute_slot
+
+    x = -0.1  # (x + 60) - 60 < x in floats
+    assert (x + 60) - 60 < x
+    assert compute_slot([(x, 1), (-0.05, 1)], 1, 1, None) == pytest.approx(59.95)
+    assert compute_slot([(x, 1)], 1, 1, None) == pytest.approx(59.9)

@@ -40,15 +40,21 @@ def compute_slot(
 ) -> float:
     """Slot offset in seconds from "now" (0.0). ``entries`` are (offset, tokens), ascending."""
     t = max(0.0, entries[-1][0]) if entries else 0.0
+    # Advance by index, not by re-filtering on t - WINDOW_S: (x + 60) - 60 can round below x,
+    # which would keep the oldest entry in the window forever (infinite loop).
+    i = 0
     while True:
-        window = [e for e in entries if e[0] > t - WINDOW_S]
+        while i < len(entries) and entries[i][0] <= t - WINDOW_S:
+            i += 1
+        window = entries[i:]
         if not window:
             return t
         over_rpm = rpm is not None and len(window) >= rpm
         over_tpm = tpm is not None and sum(e[1] for e in window) + tokens > tpm
         if not (over_rpm or over_tpm):
             return t
-        t = window[0][0] + WINDOW_S
+        t = max(t, window[0][0] + WINDOW_S)
+        i += 1
 
 
 class PostgresLimiter:

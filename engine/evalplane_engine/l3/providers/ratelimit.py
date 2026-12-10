@@ -53,16 +53,22 @@ class InProcessLimiter:
         self._entries: list[tuple[float, int]] = []  # (reserved_time, tokens), non-decreasing
 
     def _slot(self, now: float, tokens: int) -> float:
-        t = max(now, self._entries[-1][0]) if self._entries else now
+        entries = self._entries
+        t = max(now, entries[-1][0]) if entries else now
+        # Advance by index: (x + 60) - 60 can round below x and pin the oldest entry forever.
+        i = 0
         while True:
-            window = [e for e in self._entries if e[0] > t - _WINDOW_S]
+            while i < len(entries) and entries[i][0] <= t - _WINDOW_S:
+                i += 1
+            window = entries[i:]
             if not window:
                 return t
             over_rpm = self.rpm is not None and len(window) >= self.rpm
             over_tpm = self.tpm is not None and sum(e[1] for e in window) + tokens > self.tpm
             if not (over_rpm or over_tpm):
                 return t
-            t = window[0][0] + _WINDOW_S
+            t = max(t, window[0][0] + _WINDOW_S)
+            i += 1
 
     def acquire(self, tokens_estimate: int) -> None:
         if self.rpm is None and self.tpm is None:
