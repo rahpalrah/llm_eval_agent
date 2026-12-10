@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import pytest
+
 from evalplane_engine import build
-from evalplane_engine.l1.pii import luhn_ok
+from evalplane_engine.l1.pii import find_pii, luhn_ok
 from evalplane_engine.types import EvalCase, Observation
 
 
@@ -200,3 +202,33 @@ def test_applies_to_skips_items_outside_the_metadata_filter(ctx):
     assert miss.label == "skip" and miss.score is None
     none = ev.evaluate(EvalCase(id="3", input="q", reference="x"), obs, ctx)
     assert none.label == "skip"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Call Priya on +91 98765 43210.",
+        "Call +919876543210 now",
+        "mobile 98765 43210",
+        "ring 098765-43210",
+        "UK desk +44 20 7946 0958",
+        "intl +4915112345678",
+    ],
+)
+def test_pii_detects_indian_and_international_phones(text):
+
+    assert find_pii(text, ["phone"]).get("phone") == 1, text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Line L-30 is hydrotested at 21 bar for 30 minutes.",
+        "Order 2026120512 shipped",
+        "Permit PTW-2026-0412 approved",
+        "valve V-101 at 4.5 bar",
+    ],
+)
+def test_pii_phone_no_false_positive_on_plant_numbers(text):
+
+    assert "phone" not in find_pii(text, ["phone"]), text
