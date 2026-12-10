@@ -29,6 +29,7 @@ param(
     [string] $AzureOpenAiModel = '',
     [string] $AzureOpenAiRpm = '',
     [string] $AzureOpenAiTpm = '',
+    [string] $AzureOpenAiEmbeddingDeployment = '',
     [string] $AzureOpenAiPricePer1M = '',
     [switch] $AzureOpenAiKeyInVault,
     [switch] $OtelIngestKeyInVault,
@@ -190,6 +191,8 @@ $deployArgs = @(
     "otelIngestKeyEnabled=$($OtelIngestKeyInVault.IsPresent.ToString().ToLowerInvariant())",
     "appInsightsConnectionString=$aiConn", "allowedIpRanges=$(ConvertTo-Json -InputObject @($AllowedIpRanges) -Compress)"
 )
+# An empty value must not override the bicep default (an explicit '' would), so pass it only when set.
+if ($AzureOpenAiEmbeddingDeployment) { $deployArgs += "azureOpenAiEmbeddingDeployment=$AzureOpenAiEmbeddingDeployment" }
 $out = Invoke-Azure deployment group create -g $ResourceGroup -n "$AppPrefix-release" `
     --template-file (Join-Path $PSScriptRoot 'app.bicep') --parameters @deployArgs --query properties.outputs --output json | ConvertFrom-Json
 $base = $out.baseUrl.value

@@ -114,11 +114,25 @@ def make_observation(obs: dict):
 _providers = None
 
 
+def _provider_factory(name: str):
+    """Engine default factory, except Azure OpenAI gets the cluster-wide Postgres limiter."""
+    from evalplane_engine.l3.providers import create_provider
+
+    provider = create_provider(name)
+    if name == "azure_openai":
+        from app.ratelimit import build_azure_limiter
+
+        limiter = build_azure_limiter(provider.max_wait_s)
+        if limiter is not None:
+            provider.limiter = limiter
+    return provider
+
+
 def make_context(sut_family: str | None = None, timeout_s: float = 60.0, seed: int = 0):
     global _providers
     eng = _engine()
     if _providers is None:
-        _providers = eng.types.ProviderRegistry()
+        _providers = eng.types.ProviderRegistry(factory=_provider_factory)
     return eng.types.EvalContext(
         providers=_providers, rng_seed=seed, timeout_s=timeout_s, sut_family=sut_family
     )
@@ -129,7 +143,7 @@ def register_provider(name: str, provider: Any) -> None:
     global _providers
     eng = _engine()
     if _providers is None:
-        _providers = eng.types.ProviderRegistry()
+        _providers = eng.types.ProviderRegistry(factory=_provider_factory)
     _providers.register(name, provider)
 
 

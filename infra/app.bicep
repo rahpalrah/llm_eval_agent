@@ -39,9 +39,11 @@ param azureOpenAiApiVersion string = '2024-10-21'
 param azureOpenAiDefaultDeployment string = ''
 @description('Model name behind the deployment (drives reasoning-model request params, e.g. gpt-5.x).')
 param azureOpenAiModel string = ''
-@description('Requests/minute and tokens/minute quota of the deployment, enforced client-side per process. Empty = unlimited.')
+@description('Requests/minute and tokens/minute quota of the deployment, enforced client-side (cluster-wide via Postgres by default, see AZURE_OPENAI_RATELIMIT_SCOPE). Empty = unlimited.')
 param azureOpenAiRpm string = ''
 param azureOpenAiTpm string = ''
+@description('Embedding deployment used by L2 embedding evaluators (provider default is text-embedding-3-small).')
+param azureOpenAiEmbeddingDeployment string = 'text-embedding-3-large'
 @description('Judge price as "input,output" USD per 1M tokens, so judge cost is reported. Empty = built-in table by model name.')
 param azureOpenAiPricePer1M string = ''
 @description('Max seconds a judge call may wait for quota before returning an error result.')
@@ -92,6 +94,7 @@ var runtimeEnv = concat([
   { name: 'AZURE_OPENAI_MODEL', value: azureOpenAiModel }
   { name: 'AZURE_OPENAI_RPM', value: azureOpenAiRpm }
   { name: 'AZURE_OPENAI_TPM', value: azureOpenAiTpm }
+  { name: 'AZURE_OPENAI_EMBEDDING_DEPLOYMENT', value: azureOpenAiEmbeddingDeployment }
   { name: 'AZURE_OPENAI_PRICE_PER_1M', value: azureOpenAiPricePer1M }
   { name: 'AZURE_OPENAI_MAX_WAIT_S', value: azureOpenAiMaxWaitS }
 ], azureOpenAiKeyEnabled ? [

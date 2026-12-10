@@ -207,6 +207,14 @@ cross-process limiter (estimate = prompt chars/4 + max completion tokens). On 42
 `retry-after-ms` are honoured; `AZURE_OPENAI_MAX_WAIT_S` (default 180) bounds total waiting, then
 `ProviderError`. `AZURE_OPENAI_MAX_COMPLETION_TOKENS` (default 800; when set it overrides the per-call
 value) caps completion tokens; an empty reply with `finish_reason=length` is a `ProviderError`.
+`AZURE_OPENAI_RATELIMIT_SCOPE` (`cluster|process`, default `cluster`): with `cluster` the API and worker
+replicas share one RPM/TPM budget through Postgres (`api/app/ratelimit.py`, table
+`provider_ratelimit_reservations`, bucket = endpoint + default deployment, window measured with the
+database clock, serialised by `pg_advisory_xact_lock`; `AZURE_OPENAI_MAX_WAIT_S` still applies). If the
+database cannot be used the limiter logs a warning and falls back to the per-process limiter, which is
+also what `process` selects. The engine itself has no database dependency. `AZURE_OPENAI_EMBEDDING_DEPLOYMENT`
+(Bicep `azureOpenAiEmbeddingDeployment`, default `text-embedding-3-large`) selects the embedding deployment
+for the L2 embedding evaluators (no fixed vector dimension is assumed).
 
 ## Quality bar
 
