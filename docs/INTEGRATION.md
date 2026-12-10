@@ -100,11 +100,11 @@ User feedback: `POST /v1/traces/{id}/feedback` (thumbs down feeds the annotation
 curl -X POST "$EP/v1/evaluate?mode=guardrail" -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{
   "case": {"id":"inline","input":"..."},
   "observation": {"output":"..."},
-  "evaluators": ["no_pii", {"type":"l1.regex","name":"no_card","params":{"pattern":"\\b\\d{16}\\b","must_match":false}}]}'
+  "evaluators": ["<evaluator-uuid>", {"type":"l1.pii","name":"no_pii"}, {"type":"l1.regex","name":"no_card","params":{"pattern":"\\b\\d{16}\\b","must_match":false}}]}'
 # -> {"results":[{"evaluator":"no_pii","layer":"L1","label":"pass","gating":true,...}]}
 ```
 
-`mode=guardrail` runs L1 evaluators only under a 200 ms budget. Block the response when any result has `label:"fail"` and `gating:true`.
+`evaluators` takes saved evaluator ids (`GET /v1/evaluators`) or inline specs `{type, name, params}`; a bare name is rejected. `mode=guardrail` runs L1 evaluators only under a 200 ms budget. Block the response when any result has `label:"fail"` and `gating:true`.
 Decide your failure policy: the JS helper `ep.evaluate({... failOpen: true})` allows the response through when EvalPlane is unreachable.
 
 ## 5. Offline runs
