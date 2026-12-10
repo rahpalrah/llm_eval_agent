@@ -46,6 +46,7 @@ def clean_env(monkeypatch):
         "AZURE_OPENAI_TPM",
         "AZURE_OPENAI_MAX_WAIT_S",
         "AZURE_OPENAI_MAX_COMPLETION_TOKENS",
+        "AZURE_OPENAI_PRICE_PER_1M",
     ):
         monkeypatch.delenv(k, raising=False)
 
@@ -347,3 +348,22 @@ def test_geval_on_reasoning_model_uses_samples_and_flags_metadata():
     assert res.label != "error", res.explanation
     assert res.metadata["method"] == "mean_samples"
     assert res.metadata["temperature_unsupported"] is True
+
+
+def test_deployment_name_has_no_builtin_price():
+    p, _ = make(lambda req: httpx.Response(200, json=chat_ok()))
+    assert p.complete(MSG)["cost_usd"] == 0.0
+
+
+def test_price_from_env(monkeypatch):
+    monkeypatch.setenv("AZURE_OPENAI_PRICE_PER_1M", "2.0, 8.0")
+    p, _ = make(lambda req: httpx.Response(200, json=chat_ok()))
+    # 10 input tokens * $2/1M + 5 output tokens * $8/1M
+    assert p.complete(MSG)["cost_usd"] == pytest.approx((10 * 2.0 + 5 * 8.0) / 1_000_000)
+
+
+@pytest.mark.parametrize("raw", ["", "abc", "1", "1,2,3", "-1,2"])
+def test_price_env_invalid_ignored(monkeypatch, raw):
+    monkeypatch.setenv("AZURE_OPENAI_PRICE_PER_1M", raw)
+    p, _ = make(lambda req: httpx.Response(200, json=chat_ok()))
+    assert p.prices is None

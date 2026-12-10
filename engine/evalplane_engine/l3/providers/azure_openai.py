@@ -58,6 +58,19 @@ def _retry_delay(resp: httpx.Response) -> float | None:
     return None
 
 
+def _env_prices(raw: str) -> tuple[float, float] | None:
+    """AZURE_OPENAI_PRICE_PER_1M="input,output" USD per 1M tokens. Deployment names (e.g.
+    LLM_agent) do not match the built-in model price table, so judge cost would read $0."""
+    parts = [x.strip() for x in raw.split(",")]
+    if len(parts) != 2:
+        return None
+    try:
+        inp, out = float(parts[0]), float(parts[1])
+    except ValueError:
+        return None
+    return (inp, out) if inp >= 0 and out >= 0 else None
+
+
 class AzureOpenAIProvider(Provider):
     name = "azure_openai"
     family = "openai"
@@ -91,7 +104,7 @@ class AzureOpenAIProvider(Provider):
             "AZURE_OPENAI_EMBEDDING_DEPLOYMENT", "text-embedding-3-small"
         )
         self.family = family or self.family
-        self.prices = prices
+        self.prices = prices or _env_prices(env.get("AZURE_OPENAI_PRICE_PER_1M", ""))
         self.max_retries = max_retries
         self.client = client or httpx.Client(timeout=timeout_s)
         self._token_provider = token_provider

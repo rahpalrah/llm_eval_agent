@@ -8,7 +8,7 @@ jobs:
   evalplane:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Option A: your app runs in CI and writes observations to a file
       - name: Generate observations

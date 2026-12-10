@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # dataset and evaluators are resolved by name (ids also work).
       - name: Run T2 suite and evaluate the gate
         uses: ./ci/action
