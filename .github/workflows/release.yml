@@ -51,6 +51,7 @@ jobs:
             -AzureOpenAiDefaultDeployment '${{ vars.AZURE_OPENAI_DEFAULT_DEPLOYMENT }}' `
             -AzureOpenAiModel '${{ vars.AZURE_OPENAI_MODEL }}' `
             -AzureOpenAiRpm '${{ vars.AZURE_OPENAI_RPM }}' -AzureOpenAiTpm '${{ vars.AZURE_OPENAI_TPM }}' -AzureOpenAiPricePer1M '${{ vars.AZURE_OPENAI_PRICE_PER_1M }}' `
+            -AzureOpenAiEmbeddingDeployment '${{ vars.AZURE_OPENAI_EMBEDDING_DEPLOYMENT }}' `
             -OtelIngestKeyInVault `
             -AlertEmail '${{ vars.ALERT_EMAIL }}' -DeployMonitoring `
             -BakeSeconds ${{ vars.BAKE_SECONDS || 180 }}

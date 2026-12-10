@@ -367,3 +367,14 @@ def test_price_env_invalid_ignored(monkeypatch, raw):
     monkeypatch.setenv("AZURE_OPENAI_PRICE_PER_1M", raw)
     p, _ = make(lambda req: httpx.Response(200, json=chat_ok()))
     assert p.prices is None
+
+
+def test_limiter_terminates_when_window_shift_rounds_down():
+    # (1000.004 + 60) - 60 < 1000.004 in floats; the old loop never let that entry expire.
+    clock = FakeClock()
+    clock.t = 1000.004
+    lim = InProcessLimiter(rpm=1, clock=clock.now, sleep=clock.sleep)
+    lim.acquire(1)
+    lim.acquire(1)
+    lim.acquire(1)
+    assert clock.sleeps == [pytest.approx(60.0), pytest.approx(60.0)]

@@ -75,13 +75,13 @@ jobs:
           cache-dependency-path: |
             api/requirements.txt
             engine/pyproject.toml
-      - run: pip install ./engine -r api/requirements.txt pytest httpx
+      - run: pip install ./engine -r api/requirements.txt pytest pytest-timeout httpx
       - name: Apply migrations
         working-directory: api
         run: python -m app.migrate
       - name: API tests
         working-directory: api
-        run: pytest -q
+        run: pytest -q --timeout=120 -o faulthandler_timeout=110
 
   sdk-js-tests:
     runs-on: ubuntu-latest
