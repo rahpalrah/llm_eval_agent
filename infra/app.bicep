@@ -195,6 +195,19 @@ resource worker 'Microsoft.App/containerApps@2024-03-01' = {
         minReplicas: workerMinReplicas
         maxReplicas: workerMaxReplicas
         rules: [
+          // Judge calls are network-bound, so CPU stays low while jobs pile up: scale on queue
+          // depth (one replica per ready or running job; each replica works one job at a time).
+          {
+            name: 'job-queue'
+            custom: {
+              type: 'postgresql'
+              metadata: {
+                query: 'SELECT count(*) FROM jobs WHERE status = \'running\' OR (status = \'queued\' AND run_after <= now())'
+                targetQueryValue: '1'
+              }
+              auth: [{ secretRef: 'database-url', triggerParameter: 'connection' }]
+            }
+          }
           {
             name: 'cpu'
             custom: { type: 'cpu', metadata: { type: 'Utilization', value: '70' } }
