@@ -149,8 +149,12 @@ jobs:
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy.sarif
-      - name: Compose end-to-end smoke
+      - name: Compose end-to-end smoke (from .env.example, as a self-hoster would)
         run: |
+          # Build .env exactly as the README says; job-level env holds the same values.
+          sed -e "s|^EVALPLANE_BOOTSTRAP_TOKEN=.*|EVALPLANE_BOOTSTRAP_TOKEN=$EVALPLANE_BOOTSTRAP_TOKEN|"               -e "s|^EVALPLANE_SECRET_KEY=.*|EVALPLANE_SECRET_KEY=$EVALPLANE_SECRET_KEY|" .env.example > .env
+          grep -q "^EVALPLANE_BOOTSTRAP_TOKEN=." .env && grep -q "^EVALPLANE_SECRET_KEY=." .env
+          (unset EVALPLANE_BOOTSTRAP_TOKEN EVALPLANE_SECRET_KEY; docker compose config >/dev/null)
           docker compose up --no-build --wait -d api worker || { docker compose logs; exit 1; }
           key=$(curl -fsS -X POST http://127.0.0.1:8000/v1/projects \
                   -H "Authorization: Bearer $EVALPLANE_BOOTSTRAP_TOKEN" -H 'Content-Type: application/json' \

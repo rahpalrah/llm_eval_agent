@@ -4,8 +4,8 @@ EvalPlane scores what your LLM app or agent produces, and blocks a release when 
 
 | | |
 |---|---|
-| Base URL | `https://evalplane-prod-api.bravemushroom-e9520754.centralindia.azurecontainerapps.io` |
-| Auth | `Authorization: Bearer ep_live_...` (one key per service; ask the platform admin) |
+| Base URL | Your own instance: `http://localhost:8000` with `docker compose up` (see the README), or your deployment's URL |
+| Auth | `Authorization: Bearer ep_live_...`: create a project with your bootstrap token (`POST /v1/projects`), which returns its first key |
 | Spec | `openapi.json` attached below (OpenAPI 3.1); interactive docs at `/docs` |
 | Health | `GET /health/ready`, no key |
 
@@ -26,7 +26,7 @@ pip install https://github.com/{{REPO}}/releases/download/{{TAG}}/evalplane_sdk-
 ```
 ```python
 from evalplane_sdk import EvalPlane
-ep = EvalPlane(api_key="ep_live_...", base_url="https://evalplane-prod-api.bravemushroom-e9520754.centralindia.azurecontainerapps.io")
+ep = EvalPlane(api_key="ep_live_...", base_url="http://localhost:8000")
 res = ep.guardrail(case={"id": "1", "input": q}, observation={"output": answer},
                    evaluators=[{"type": "l1.pii", "name": "no_pii"}])
 ```

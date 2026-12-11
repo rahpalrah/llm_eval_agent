@@ -1,6 +1,6 @@
 # Local / single-host stack. Required: EVALPLANE_BOOTSTRAP_TOKEN, EVALPLANE_SECRET_KEY
 # (Fernet key: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
-# Put them in .env (never commit it) or export them. scripts/dev.ps1 up generates a .env for you.
+# cp .env.example .env and fill it in (never commit .env), or export them. scripts/dev.ps1 up generates a .env for you.
 name: evalplane
 
 x-app-env: &app-env
@@ -14,6 +14,9 @@ x-app-env: &app-env
   AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
   AZURE_OPENAI_API_VERSION: ${AZURE_OPENAI_API_VERSION:-2024-10-21}
   AZURE_OPENAI_DEFAULT_DEPLOYMENT: ${AZURE_OPENAI_DEFAULT_DEPLOYMENT:-}
+  AZURE_OPENAI_RPM: ${AZURE_OPENAI_RPM:-}
+  AZURE_OPENAI_TPM: ${AZURE_OPENAI_TPM:-}
+  AZURE_OPENAI_PRICE_PER_1M: ${AZURE_OPENAI_PRICE_PER_1M:-}
   OPENAI_COMPAT_BASE_URL: ${OPENAI_COMPAT_BASE_URL:-}
   OPENAI_COMPAT_API_KEY: ${OPENAI_COMPAT_API_KEY:-}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}

@@ -11,7 +11,7 @@ import pytest
 from evalplane_engine.l3.providers import AzureOpenAIProvider, ProviderError
 from evalplane_engine.l3.providers.ratelimit import InProcessLimiter
 
-V1 = "https://lavelle-openai-b8fe7c1a.openai.azure.com/openai/v1/"
+V1 = "https://my-openai.openai.azure.com/openai/v1/"
 
 
 class FakeClock:

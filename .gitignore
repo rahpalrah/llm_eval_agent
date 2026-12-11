@@ -1,5 +1,6 @@
 .env
 .env.*
+!.env.example
 __pycache__/
 .pytest_cache/
 .ruff_cache/
@@ -15,3 +16,6 @@ build/
 
 # RAGTruth raw download (36 MB, fetched by evals/ragtruth/build.py hint)
 evals/ragtruth/raw/
+
+# Your own deployment parameters (copy from infra/foundation.example.bicepparam)
+infra/foundation.prod.bicepparam
