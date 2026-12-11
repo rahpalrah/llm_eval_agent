@@ -59,6 +59,52 @@ def test_binary_judge_pass_fail_cost_latency(ctx, case, obs):
     assert bad.label == "fail" and bad.score == 0.0
 
 
+def test_binary_judge_votes_majority(ctx, case, obs, monkeypatch):
+    from evalplane_engine.base import EvaluatorError
+    from evalplane_engine.l3 import binary
+
+    seq = iter([(True, "a", {}), (False, "b", {}), (True, "c", {})])
+    monkeypatch.setattr(binary, "judge_binary", lambda *a: next(seq))
+    res = run("l3.binary_judge", {"judge": JUDGE_A, "rubric": RUBRIC, "votes": 3}, case, obs, ctx)
+    assert res.label == "pass" and res.score == pytest.approx(2 / 3)
+    assert [v["vote"] for v in res.metadata["votes"]] == ["pass", "fail", "pass"]
+
+    def flaky(*a):
+        raise EvaluatorError("junk")
+
+    seq2 = iter([(True, "a", {}), None, (False, "b", {"auto_fail_triggered": True})])
+
+    def mixed(*a):
+        r = next(seq2)
+        if r is None:
+            raise EvaluatorError("junk")
+        return r
+
+    monkeypatch.setattr(binary, "judge_binary", mixed)
+    tie = run("l3.binary_judge", {"judge": JUDGE_A, "rubric": RUBRIC, "votes": 3}, case, obs, ctx)
+    assert tie.label == "fail"  # 1 pass, 1 fail, 1 error: tie fails
+    monkeypatch.setattr(binary, "judge_binary", flaky)
+    assert (
+        run(
+            "l3.binary_judge", {"judge": JUDGE_A, "rubric": RUBRIC, "votes": 3}, case, obs, ctx
+        ).label
+        == "error"
+    )
+
+
+def test_binary_judge_votes_param_validated():
+    from evalplane_engine.registry import InvalidParams
+
+    with pytest.raises(InvalidParams):
+        build(
+            {
+                "type": "l3.binary_judge",
+                "name": "j",
+                "params": {"judge": JUDGE_A, "rubric": RUBRIC, "votes": 2},
+            }
+        )
+
+
 def test_binary_judge_prompt_reasoning_before_verdict_and_options(ctx, case, obs):
     examples = [
         {"input": "2+2?", "output": "5", "verdict": "fail", "reasoning": "wrong arithmetic"}
