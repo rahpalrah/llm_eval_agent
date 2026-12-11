@@ -119,6 +119,8 @@ class EvalContext:
 * `calibration.evaluate_judge(pairs: list[tuple[bool_human, bool_judge]]) -> {n, tp, tn, fp, fn, tpr, tnr, tpr_ci, tnr_ci, kappa, scott_pi, agreement}` (Wilson 95% CIs). Positive class = **pass**.
 * `bias_corrected_rate(p_obs, tpr, tnr) = clip((p_obs + tnr - 1) / (tpr + tnr - 1), 0, 1)`; undefined (None) when `tpr + tnr - 1 <= 0.05`.
 * `passk.pass_at_k(n, c, k) = 1 - C(n-c,k)/C(n,k)`; `pass_hat_k(n, c, k) = C(c,k)/C(n,k)`; aggregate = mean over tasks.
+* `l4.passk` is a per-observation evaluator: it reads trials from `obs.output` or `case.metadata {n, c}` and has no view of a run's epochs. Run-level pass^k / pass@k across epochs is computed by the run summary: `summary.evaluators[<name>].pass_hat_k` / `.pass_at_k` (dicts keyed `"1"`..`"<epochs>"`), the mean over items of the estimators above with `c` = passes and `n` = scored epochs of that item (skip and error results are excluded; items with fewer than k scored epochs drop out of that k).
+* The combined `summary.pass_hat_k` / `pass_at_k` (unchanged) fold all gating evaluators per (item, epoch): an epoch passes only if every non-skip gating result passes. Nothing but skips is excluded, so judges, `l4.passk` itself and errored results (counted as not passing) all take part; with no gating evaluators it uses all non-skip non-L2 results.
 * `stats.paired_diff(candidate: dict[item_id->score], baseline, clusters: dict[item_id->cluster]) -> {mean_diff, se_naive, se_clustered, ci95, n_items, n_clusters}`; scores averaged over epochs per item first; CI via cluster bootstrap (2,000 resamples, seeded).
 * `stats.power_n(effect, sd, alpha=0.05, power=0.8)` — items needed for a paired test.
 * Gate policy JSON:
