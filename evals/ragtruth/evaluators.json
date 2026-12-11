@@ -1,0 +1,43 @@
+[
+ {
+  "name": "rt_faithfulness",
+  "type": "l3.rag_triad",
+  "params": {
+   "judge": {
+    "provider": "azure_openai"
+   },
+   "metrics": [
+    "faithfulness"
+   ],
+   "thresholds": {
+    "faithfulness": 0.999
+   },
+   "applies_to": {
+    "cluster": [
+     "ragtruth"
+    ]
+   }
+  }
+ },
+ {
+  "name": "rt_hallucination",
+  "type": "l3.binary_judge",
+  "params": {
+   "judge": {
+    "provider": "azure_openai"
+   },
+   "include_context": true,
+   "rubric": "The CONTEXT is the only source of truth for a retrieval-augmented assistant. PASS only if every factual statement in the OUTPUT is supported by the CONTEXT (paraphrase and omission are fine). FAIL if the OUTPUT contains any claim that contradicts the context (an evident or a subtle conflict) or adds facts that are not present in the context (baseless information), including invented numbers, dates, names, hours, prices, or opinions attributed to the sources.",
+   "auto_fail": [
+    "The output states a number, date, name, address, hour or price that contradicts the context.",
+    "The output states a specific fact that appears nowhere in the context.",
+    "The output attributes an opinion or recommendation to the source that the context does not contain."
+   ],
+   "applies_to": {
+    "cluster": [
+     "ragtruth"
+    ]
+   }
+  }
+ }
+]

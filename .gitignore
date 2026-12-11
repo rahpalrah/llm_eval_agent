@@ -12,3 +12,6 @@ venv/
 .coverage
 dist/
 build/
+
+# RAGTruth raw download (36 MB, fetched by evals/ragtruth/build.py hint)
+evals/ragtruth/raw/
