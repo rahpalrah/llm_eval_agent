@@ -113,15 +113,28 @@ def test_refresh_lock_updates_locked_at_only_for_owner():
 def test_long_running_job_is_not_reclaimed_but_crashed_one_is(monkeypatch):
     """With a heartbeat the lock stays fresh past the timeout; without one it is re-queued."""
     monkeypatch.setattr(jobs, "LOCK_TIMEOUT_S", 1)
-    _enqueue()
+    jobs.process_all()  # the jobs table is shared: drain other tests' jobs first
+    jid = _enqueue()
     job = jobs.claim("w1")
+    assert str(job["id"]) == str(jid)
+
+    def owner():
+        return db.fetchone("SELECT status, locked_by FROM jobs WHERE id=%s", (jid,))
+
     with jobs.Heartbeat(job, "w1", interval_s=0.1):
         threading.Event().wait(2.5)
-        assert jobs.claim("w2") is None  # a second replica must not steal it
+        other = jobs.claim("w2")  # may pick up an unrelated job; it must not be ours
+        assert other is None or str(other["id"]) != str(jid)
+        if other:
+            jobs.finish(other)
+        assert owner() == {"status": "running", "locked_by": "w1"}
     # heartbeat gone (worker crashed): the lock ages out and the job is reclaimed
     threading.Event().wait(1.5)
     again = jobs.claim("w2")
-    assert again and again["id"] == job["id"] and again["locked_by"] == "w2"
+    while again and str(again["id"]) != str(jid):
+        jobs.finish(again)
+        again = jobs.claim("w2")
+    assert again and again["locked_by"] == "w2"
     jobs.finish(again)
 
 
