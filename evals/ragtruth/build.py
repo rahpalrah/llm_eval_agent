@@ -108,7 +108,10 @@ def evaluators() -> list[dict]:
             "params": {
                 "judge": {"provider": "azure_openai"},
                 "metrics": ["faithfulness"],
-                "thresholds": {"faithfulness": 0.999},
+                # v1 used 0.999 (one unsupported claim fails the answer): recall 95%,
+                # specificity 31%. A claim-share threshold tolerates the decomposer's
+                # pedantic "not explicitly stated" verdicts on harmless paraphrase.
+                "thresholds": {"faithfulness": 0.75},
                 "applies_to": applies,
             },
         },
@@ -120,16 +123,21 @@ def evaluators() -> list[dict]:
                 "include_context": True,
                 "rubric": (
                     "The CONTEXT is the only source of truth for a retrieval-augmented assistant. "
-                    "PASS only if every factual statement in the OUTPUT is supported by the CONTEXT "
-                    "(paraphrase and omission are fine). FAIL if the OUTPUT contains any claim that "
-                    "contradicts the context (an evident or a subtle conflict) or adds facts that are "
-                    "not present in the context (baseless information), including invented numbers, "
-                    "dates, names, hours, prices, or opinions attributed to the sources."
+                    "Judge like a careful human fact-checker, not a pedant. FAIL only for a material "
+                    "hallucination: (a) a claim that contradicts the context, or (b) a specific, "
+                    "checkable fact (a number, date, name, place, hour, price, feature, event or "
+                    "quoted opinion) that the context does not contain and that a reader would rely on. "
+                    "PASS otherwise. All of these are acceptable and must NOT cause a FAIL: paraphrase, "
+                    "synonyms, reordering, omission, summarising or generalising what the context says "
+                    "(e.g. 'other offences' for listed charges), reasonable inferences a reader would "
+                    "draw from the context, generic connective or framing phrases ('known for', "
+                    "'customers love', 'a great choice'), spelling, punctuation or capitalisation "
+                    "variants of names, and common-knowledge definitions that do not conflict with "
+                    "the context. When unsure whether a detail is material, PASS."
                 ),
                 "auto_fail": [
                     "The output states a number, date, name, address, hour or price that contradicts the context.",
-                    "The output states a specific fact that appears nowhere in the context.",
-                    "The output attributes an opinion or recommendation to the source that the context does not contain.",
+                    "The output reports an event, feature or opinion as coming from the sources that the sources plainly do not mention.",
                 ],
                 "applies_to": applies,
             },
