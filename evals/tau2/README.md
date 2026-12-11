@@ -75,7 +75,7 @@ here. So the true end state cannot be reconstructed. Two evaluators, both labell
 
 ### passk
 
-`l4.passk` reads trials from `obs.output` or `case.metadata {n, c}`, not from the run's epochs, so
+`l4.passk` reads trials from `obs.output` or `case.metadata {n, c}`, not from the run's epochs (per-evaluator pass^k across epochs is now in the run summary, `summary.evaluators[name].pass_hat_k`), so
 it can only be fed the official counts. `tau2_passk` therefore only checks the estimator. The
 EvalPlane pass^1..4 in the report are computed per evaluator from its four per-epoch verdicts with the
 same formula as the engine (`C(c,k)/C(n,k)`, cross-checked against `evalplane_engine.l4.passk` in the

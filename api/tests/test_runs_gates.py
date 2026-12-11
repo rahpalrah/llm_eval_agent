@@ -401,3 +401,40 @@ def test_api_rejects_ssrf_targets(setup, url):
     )
     assert r.status_code == 422 and r.json()["error"]["code"] == "ssrf_blocked"
     assert p.post("/v1/watch-items", {"name": "w", "url": url}).status_code == 422
+
+
+def test_summary_per_evaluator_pass_k_from_epochs(setup):
+    from math import comb
+
+    p, ds, em, pii = setup
+    # em passes in c of 4 epochs per item: q1=4, q2=3, q3=2, q4=0
+    wrong_in = {0: ("q4", "q3", "q2"), 1: ("q4", "q3"), 2: ("q4",), 3: ("q4",)}
+    # q2 wrong in epoch 0 (c=3); q3 wrong in epochs 0,1 (c=2); q4 wrong in all (c=0)
+    observations = [o for e in range(4) for o in correct(e, wrong=wrong_in[e])]
+    r = p.post(
+        "/v1/runs",
+        {
+            "dataset_id": ds["id"],
+            "evaluator_ids": [em["id"], pii["id"]],
+            "epochs": 4,
+            "observations": observations,
+        },
+    )
+    assert r.status_code == 202, r.text
+    run = finish(p, r.json()["id"])
+    assert run["status"] == "succeeded", run
+    s = run["summary"]
+    counts = [4, 3, 2, 0]
+    for k in range(1, 5):
+        want_hat = sum(comb(c, k) / comb(4, k) for c in counts) / 4
+        want_at = sum(1 - comb(4 - c, k) / comb(4, k) if 4 - c >= k else 1.0 for c in counts) / 4
+        assert s["evaluators"]["em"]["pass_hat_k"][str(k)] == pytest.approx(want_hat)
+        assert s["evaluators"]["em"]["pass_at_k"][str(k)] == pytest.approx(want_at)
+        # pii never fails: all-pass items give 1.0 at every k
+        assert s["evaluators"]["pii"]["pass_hat_k"][str(k)] == pytest.approx(1.0)
+        assert s["evaluators"]["pii"]["pass_at_k"][str(k)] == pytest.approx(1.0)
+    assert s["evaluators"]["em"]["pass_hat_k"]["1"] == pytest.approx(0.5625)
+    assert s["evaluators"]["em"]["pass_hat_k"]["4"] == pytest.approx(0.25)
+    # the combined (all gating evaluators) fields are still present
+    assert set(s["pass_hat_k"]) == {"1", "2", "3", "4"}
+    assert set(s["pass_at_k"]) == {"1", "2", "3", "4"}

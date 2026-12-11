@@ -57,46 +57,65 @@ evalplane/
 Label = Literal["pass", "fail", "error", "skip"]
 Layer = Literal["L1", "L2", "L3", "L4", "L5", "L6"]
 
-@dataclass
-class Message: role: str; content: str; tool_calls: list[dict] = field(default_factory=list)
 
 @dataclass
-class EvalCase:                       # one dataset item
+class Message:
+    role: str
+    content: str
+    tool_calls: list[dict] = field(default_factory=list)
+
+
+@dataclass
+class EvalCase:  # one dataset item
     id: str
-    input: Any                        # str | list[Message] | dict
-    reference: Any = None             # expected answer / expected state / reference trajectory
-    context: list[str] = field(default_factory=list)   # retrieved docs for RAG
-    metadata: dict = field(default_factory=dict)       # incl. "cluster" for clustered SEs, "tags"
+    input: Any  # str | list[Message] | dict
+    reference: Any = None  # expected answer / expected state / reference trajectory
+    context: list[str] = field(default_factory=list)  # retrieved docs for RAG
+    metadata: dict = field(default_factory=dict)  # incl. "cluster" for clustered SEs, "tags"
+
 
 @dataclass
-class Observation:                    # what the system under test produced
+class Observation:  # what the system under test produced
     output: Any
-    trajectory: list[dict] = field(default_factory=list)   # [{"tool": str, "args": dict, "result": Any}]
+    trajectory: list[dict] = field(
+        default_factory=list
+    )  # [{"tool": str, "args": dict, "result": Any}]
     retrieved: list[str] = field(default_factory=list)
     final_state: dict | None = None
-    usage: dict = field(default_factory=dict)              # input_tokens, output_tokens, cost_usd, latency_ms, steps
+    usage: dict = field(
+        default_factory=dict
+    )  # input_tokens, output_tokens, cost_usd, latency_ms, steps
     transcript: list[Message] = field(default_factory=list)
     trace_id: str | None = None
     span_id: str | None = None
 
+
 @dataclass
 class EvalResult:
-    evaluator: str; evaluator_version: str; layer: Layer
+    evaluator: str
+    evaluator_version: str
+    layer: Layer
     label: Label
     score: float | None = None
     explanation: str = ""
-    gating: bool = True               # L2 results are always gating=False
-    cost_usd: float = 0.0; latency_ms: float = 0.0
+    gating: bool = True  # L2 results are always gating=False
+    cost_usd: float = 0.0
+    latency_ms: float = 0.0
     metadata: dict = field(default_factory=dict)
 
+
 class Evaluator(Protocol):
-    name: str; version: str; layer: Layer
+    name: str
+    version: str
+    layer: Layer
     deterministic: bool
+
     def evaluate(self, case: EvalCase, obs: Observation, ctx: "EvalContext") -> EvalResult: ...
+
 
 @dataclass
 class EvalContext:
-    providers: "ProviderRegistry"     # judge/embedding providers resolved by name
+    providers: "ProviderRegistry"  # judge/embedding providers resolved by name
     rng_seed: int = 0
     timeout_s: float = 60.0
 ```
@@ -119,6 +138,8 @@ class EvalContext:
 * `calibration.evaluate_judge(pairs: list[tuple[bool_human, bool_judge]]) -> {n, tp, tn, fp, fn, tpr, tnr, tpr_ci, tnr_ci, kappa, scott_pi, agreement}` (Wilson 95% CIs). Positive class = **pass**.
 * `bias_corrected_rate(p_obs, tpr, tnr) = clip((p_obs + tnr - 1) / (tpr + tnr - 1), 0, 1)`; undefined (None) when `tpr + tnr - 1 <= 0.05`.
 * `passk.pass_at_k(n, c, k) = 1 - C(n-c,k)/C(n,k)`; `pass_hat_k(n, c, k) = C(c,k)/C(n,k)`; aggregate = mean over tasks.
+* `l4.passk` is a per-observation evaluator: it reads trials from `obs.output` or `case.metadata {n, c}` and has no view of a run's epochs. Run-level pass^k / pass@k across epochs is computed by the run summary: `summary.evaluators[<name>].pass_hat_k` / `.pass_at_k` (dicts keyed `"1"`..`"<epochs>"`), the mean over items of the estimators above with `c` = passes and `n` = scored epochs of that item (skip and error results are excluded; items with fewer than k scored epochs drop out of that k).
+* The combined `summary.pass_hat_k` / `pass_at_k` (unchanged) fold all gating evaluators per (item, epoch): an epoch passes only if every non-skip gating result passes. Nothing but skips is excluded, so judges, `l4.passk` itself and errored results (counted as not passing) all take part; with no gating evaluators it uses all non-skip non-L2 results.
 * `stats.paired_diff(candidate: dict[item_id->score], baseline, clusters: dict[item_id->cluster]) -> {mean_diff, se_naive, se_clustered, ci95, n_items, n_clusters}`; scores averaged over epochs per item first; CI via cluster bootstrap (2,000 resamples, seeded).
 * `stats.power_n(effect, sd, alpha=0.05, power=0.8)` — items needed for a paired test.
 * Gate policy JSON:
