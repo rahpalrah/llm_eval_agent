@@ -7,7 +7,7 @@ import re
 from tests.conftest import make_dataset, make_evaluator
 
 ITEMS = [{"external_id": "a", "input": "1+1", "reference": "2"}]
-EXACT = {"name": "ex", "type": "l2.exact_match", "params": {}}
+EXACT = {"name": "ex", "type": "l1.exact_match", "params": {}}
 # params whose owner we can't cheaply create here; covered by their own tests
 UNSEEDED = {"fm_id", "rec_id", "name", "version"}
 
