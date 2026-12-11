@@ -4,6 +4,7 @@ targetScope = 'resourceGroup'
 param location string = resourceGroup().location
 param appPrefix string = 'evalplane-prod'
 param apiName string = '${appPrefix}-api'
+param workerName string = '${appPrefix}-worker'
 param jobName string = '${appPrefix}-migrate'
 param postgresName string
 param logAnalyticsId string
@@ -38,6 +39,10 @@ resource api 'Microsoft.App/containerApps@2024-03-01' existing = {
   name: apiName
 }
 
+resource worker 'Microsoft.App/containerApps@2024-03-01' existing = {
+  name: workerName
+}
+
 resource postgres 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' existing = {
   name: postgresName
 }
@@ -59,6 +64,18 @@ var metricRules = [
     name: '${appPrefix}-api-restarts'
     description: 'EvalPlane API containers are restarting.'
     scope: api.id
+    namespace: 'Microsoft.App/containerapps'
+    metric: 'RestartCount'
+    aggregation: 'Total'
+    operator: 'GreaterThanOrEqual'
+    threshold: restartCount
+    severity: 2
+    dimensions: []
+  }
+  {
+    name: '${appPrefix}-worker-restarts'
+    description: 'EvalPlane worker containers are restarting (runs and calibrations stall).'
+    scope: worker.id
     namespace: 'Microsoft.App/containerapps'
     metric: 'RestartCount'
     aggregation: 'Total'

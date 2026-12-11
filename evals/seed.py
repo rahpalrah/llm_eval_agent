@@ -171,12 +171,14 @@ def seed_calibration(
         version_ids = [
             v["id"] for v in api.call("GET", f"/v1/evaluators/{ev['id']}/versions")["data"]
         ]
-        have = sum(
-            len(list(api.pages("/v1/calibration/labels", {"evaluator_id": vid})))
+        have = {
+            ((lab.get("item_ref") or {}).get("case") or {}).get("id")
             for vid in version_ids
-        )
-        if have:
-            print(f"  {name}: {have} labels already present, not adding more")
+            for lab in api.pages("/v1/calibration/labels", {"evaluator_id": vid})
+        }
+        missing = [x for x in mine if x["case"].get("id") not in have]
+        if not missing:
+            print(f"  {name}: all {len(mine)} labels already present")
         else:
             body = [
                 {
@@ -186,10 +188,10 @@ def seed_calibration(
                     "critique": x["critique"],
                     "split": x["split"],
                 }
-                for x in mine
+                for x in missing
             ]
             res = api.call("POST", "/v1/calibration/labels", {"labels": body})
-            print(f"  {name}: added {res['accepted']} labels")
+            print(f"  {name}: added {res['accepted']} labels ({len(have)} already present)")
         history = api.call("GET", f"/v1/evaluators/{ev['id']}/calibrations")["data"]
         done = next(
             (c for c in history if c["evaluator_version"] == ev["version"] and c["passed"]), None
