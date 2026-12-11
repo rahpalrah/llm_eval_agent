@@ -45,21 +45,20 @@ def test_no_route_serves_another_projects_resource(client, proj, other):
 
     ids = _seed(proj)
     checked, leaks = 0, []
-    for route in app.routes:
-        params = re.findall(r"\{(\w+)\}", getattr(route, "path", ""))
-        if not params or not route.path.startswith("/v1/"):
+    for tmpl, ops in app.openapi()["paths"].items():
+        params = re.findall(r"\{(\w+)\}", tmpl)
+        if not params or not tmpl.startswith("/v1/"):
             continue
         if any(p in UNSEEDED or p not in ids for p in params):
             continue
-        path = route.path
+        path = tmpl
         for p in params:
             path = path.replace("{" + p + "}", ids[p])
-        for method in sorted(route.methods - {"HEAD", "OPTIONS"}):
+        for method in sorted(m.upper() for m in ops if m in ("get", "post", "patch", "put", "delete")):
             body = {} if method in ("POST", "PATCH", "PUT") else None
             r = other.req(method, path, json=body)
             checked += 1
             if r.status_code < 400 or any(v in r.text for v in ids.values()):
-                leaks.append(f"{method} {route.path} -> {r.status_code}")
+                leaks.append(f"{method} {tmpl} -> {r.status_code}")
     assert not leaks, "cross-project access: " + "; ".join(leaks)
-    seen = sorted({getattr(r, "path", type(r).__name__) for r in app.routes})[:40]
-    assert checked >= 25, f"only {checked} pairs exercised; ids={sorted(ids)} routes={seen}"
+    assert checked >= 25, f"only {checked} route/method pairs exercised"
