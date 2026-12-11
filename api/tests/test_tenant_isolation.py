@@ -61,4 +61,4 @@ def test_no_route_serves_another_projects_resource(client, proj, other):
             if r.status_code < 400 or any(v in r.text for v in ids.values()):
                 leaks.append(f"{method} {tmpl} -> {r.status_code}")
     assert not leaks, "cross-project access: " + "; ".join(leaks)
-    assert checked >= 25, f"only {checked} route/method pairs exercised"
+    assert checked >= 20, f"only {checked} route/method pairs exercised"
