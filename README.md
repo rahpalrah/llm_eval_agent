@@ -36,7 +36,7 @@ Use `openapi.json` from the release to generate a client in any other language (
 
 ## Run locally
 
-Requires Docker.
+Requires Docker. Either copy [.env.example](.env.example) to `.env` and fill in the two required values (plus a judge provider if you want LLM judges), then run `docker compose up --build -d --wait`; or set the two values in your shell:
 
 ```powershell
 $env:EVALPLANE_BOOTSTRAP_TOKEN = python -c "import secrets; print(secrets.token_urlsafe(32))"

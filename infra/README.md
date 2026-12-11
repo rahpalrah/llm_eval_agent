@@ -26,6 +26,7 @@ az group create -n $rg -l $loc
 
 # 2. Foundation (VNet, Postgres, Key Vault, ACR, identity, environment). ~15-20 min for Postgres.
 $env:EVALPLANE_PG_PASSWORD = [Convert]::ToBase64String((1..30 | % { Get-Random -Max 256 }) -as [byte[]]) # or your generator
+Copy-Item infra/foundation.example.bicepparam infra/foundation.prod.bicepparam   # gitignored: edit names/sizes
 az deployment group create -g $rg -n evalplane-prod-foundation -f infra/foundation.bicep -p infra/foundation.prod.bicepparam
 $f = az deployment group show -g $rg -n evalplane-prod-foundation --query properties.outputs -o json | ConvertFrom-Json
 $vault = $f.vaultName.value
