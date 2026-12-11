@@ -19,3 +19,6 @@ evals/ragtruth/raw/
 
 # Your own deployment parameters (copy from infra/foundation.example.bicepparam)
 infra/foundation.prod.bicepparam
+
+# tau2-bench raw download (35 MB, fetched by evals/tau2/build.py hint)
+evals/tau2/raw/

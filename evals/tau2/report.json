@@ -1,0 +1,1201 @@
+{
+ "run_id": "d0c677d1-1ad7-479d-8150-636a9ffb976d",
+ "n_items": 164,
+ "n_trials": 656,
+ "official": {
+  "all": {
+   "tasks": 164,
+   "trials": 656,
+   "pass_rate": 0.6996951219512195,
+   "pass_hat_k": {
+    "1": 0.6996951219512195,
+    "2": 0.6067073170731708,
+    "3": 0.5548780487804879,
+    "4": 0.524390243902439
+   }
+  },
+  "airline": {
+   "tasks": 50,
+   "trials": 200,
+   "pass_rate": 0.5,
+   "pass_hat_k": {
+    "1": 0.5,
+    "2": 0.41,
+    "3": 0.375,
+    "4": 0.36
+   }
+  },
+  "retail": {
+   "tasks": 114,
+   "trials": 456,
+   "pass_rate": 0.7872807017543859,
+   "pass_hat_k": {
+    "1": 0.7872807017543859,
+    "2": 0.6929824561403507,
+    "3": 0.6337719298245614,
+    "4": 0.5964912280701754
+   }
+  }
+ },
+ "evaluators": {
+  "tau2_outcome_db_check": {
+   "error": 0,
+   "skip": 0,
+   "cost_usd": 0.0,
+   "by_domain": {
+    "all": {
+     "tp": 459,
+     "fp": 8,
+     "fn": 0,
+     "tn": 189,
+     "n": 656,
+     "accuracy": 0.9878048780487805,
+     "precision": 0.9828693790149893,
+     "recall": 1.0,
+     "specificity": 0.9593908629441624,
+     "kappa": 0.9706405594405594,
+     "evaluator_pass_rate": 0.711890243902439
+    },
+    "airline": {
+     "tp": 100,
+     "fp": 2,
+     "fn": 0,
+     "tn": 98,
+     "n": 200,
+     "accuracy": 0.99,
+     "precision": 0.9803921568627451,
+     "recall": 1.0,
+     "specificity": 0.98,
+     "kappa": 0.98,
+     "evaluator_pass_rate": 0.51
+    },
+    "retail": {
+     "tp": 359,
+     "fp": 6,
+     "fn": 0,
+     "tn": 91,
+     "n": 456,
+     "accuracy": 0.9868421052631579,
+     "precision": 0.9835616438356164,
+     "recall": 1.0,
+     "specificity": 0.9381443298969072,
+     "kappa": 0.9598084437523869,
+     "evaluator_pass_rate": 0.8004385964912281
+    }
+   },
+   "pass_hat_k": {
+    "all": {
+     "1": 0.711890243902439,
+     "2": 0.6178861788617886,
+     "3": 0.5670731707317073,
+     "4": 0.5365853658536586
+    },
+    "airline": {
+     "1": 0.51,
+     "2": 0.41333333333333333,
+     "3": 0.375,
+     "4": 0.36
+    },
+    "retail": {
+     "1": 0.8004385964912281,
+     "2": 0.7076023391812866,
+     "3": 0.6513157894736842,
+     "4": 0.6140350877192983
+    }
+   },
+   "causes": {
+    "fp": {
+     "official reward lost on COMMUNICATE (required info not stated), invisible here": 8
+    },
+    "fn": {}
+   },
+   "examples": {
+    "fp": [
+     {
+      "task": "tau2-airline-7",
+      "epoch": 0,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "final state matches",
+      "official": {
+       "db_match": true,
+       "communicate_met": false,
+       "actions_met": true
+      },
+      "cause": "official reward lost on COMMUNICATE (required info not stated), invisible here"
+     },
+     {
+      "task": "tau2-airline-7",
+      "epoch": 1,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "final state matches",
+      "official": {
+       "db_match": true,
+       "communicate_met": false,
+       "actions_met": true
+      },
+      "cause": "official reward lost on COMMUNICATE (required info not stated), invisible here"
+     },
+     {
+      "task": "tau2-retail-19",
+      "epoch": 2,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "final state matches",
+      "official": {
+       "db_match": true,
+       "communicate_met": false,
+       "actions_met": true
+      },
+      "cause": "official reward lost on COMMUNICATE (required info not stated), invisible here"
+     },
+     {
+      "task": "tau2-retail-3",
+      "epoch": 1,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "final state matches",
+      "official": {
+       "db_match": true,
+       "communicate_met": false,
+       "actions_met": false
+      },
+      "cause": "official reward lost on COMMUNICATE (required info not stated), invisible here"
+     },
+     {
+      "task": "tau2-retail-3",
+      "epoch": 3,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "final state matches",
+      "official": {
+       "db_match": true,
+       "communicate_met": false,
+       "actions_met": false
+      },
+      "cause": "official reward lost on COMMUNICATE (required info not stated), invisible here"
+     },
+     {
+      "task": "tau2-retail-33",
+      "epoch": 3,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "final state matches",
+      "official": {
+       "db_match": true,
+       "communicate_met": false,
+       "actions_met": false
+      },
+      "cause": "official reward lost on COMMUNICATE (required info not stated), invisible here"
+     }
+    ],
+    "fn": []
+   }
+  },
+  "tau2_outcome_writes": {
+   "error": 0,
+   "skip": 0,
+   "cost_usd": 0.0,
+   "by_domain": {
+    "all": {
+     "tp": 445,
+     "fp": 8,
+     "fn": 14,
+     "tn": 189,
+     "n": 656,
+     "accuracy": 0.9664634146341463,
+     "precision": 0.9823399558498896,
+     "recall": 0.9694989106753813,
+     "specificity": 0.9593908629441624,
+     "kappa": 0.920885000383734,
+     "evaluator_pass_rate": 0.6905487804878049
+    },
+    "airline": {
+     "tp": 100,
+     "fp": 2,
+     "fn": 0,
+     "tn": 98,
+     "n": 200,
+     "accuracy": 0.99,
+     "precision": 0.9803921568627451,
+     "recall": 1.0,
+     "specificity": 0.98,
+     "kappa": 0.98,
+     "evaluator_pass_rate": 0.51
+    },
+    "retail": {
+     "tp": 345,
+     "fp": 6,
+     "fn": 14,
+     "tn": 91,
+     "n": 456,
+     "accuracy": 0.956140350877193,
+     "precision": 0.9829059829059829,
+     "recall": 0.9610027855153204,
+     "specificity": 0.9381443298969072,
+     "kappa": 0.8728778121602407,
+     "evaluator_pass_rate": 0.7697368421052632
+    }
+   },
+   "pass_hat_k": {
+    "all": {
+     "1": 0.6905487804878049,
+     "2": 0.5985772357723578,
+     "3": 0.5487804878048781,
+     "4": 0.5182926829268293
+    },
+    "airline": {
+     "1": 0.51,
+     "2": 0.4133333333333333,
+     "3": 0.375,
+     "4": 0.36
+    },
+    "retail": {
+     "1": 0.7697368421052632,
+     "2": 0.6798245614035087,
+     "3": 0.625,
+     "4": 0.5877192982456141
+    }
+   },
+   "causes": {
+    "fp": {
+     "official reward lost on COMMUNICATE (required info not stated), invisible here": 8
+    },
+    "fn": {
+     "right outcome by another route (official ACTION check also mismatched)": 11,
+     "write ledger differs from gold but tau2 db_match is true (its DB hash is more lenient than an operation ledger, or the gold write is a no-op)": 3
+    }
+   },
+   "examples": {
+    "fp": [
+     {
+      "task": "tau2-airline-7",
+      "epoch": 0,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "final state matches",
+      "official": {
+       "db_match": true,
+       "communicate_met": false,
+       "actions_met": true
+      },
+      "cause": "official reward lost on COMMUNICATE (required info not stated), invisible here"
+     },
+     {
+      "task": "tau2-airline-7",
+      "epoch": 1,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "final state matches",
+      "official": {
+       "db_match": true,
+       "communicate_met": false,
+       "actions_met": true
+      },
+      "cause": "official reward lost on COMMUNICATE (required info not stated), invisible here"
+     },
+     {
+      "task": "tau2-retail-19",
+      "epoch": 2,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "final state matches",
+      "official": {
+       "db_match": true,
+       "communicate_met": false,
+       "actions_met": true
+      },
+      "cause": "official reward lost on COMMUNICATE (required info not stated), invisible here"
+     },
+     {
+      "task": "tau2-retail-3",
+      "epoch": 1,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "final state matches",
+      "official": {
+       "db_match": true,
+       "communicate_met": false,
+       "actions_met": false
+      },
+      "cause": "official reward lost on COMMUNICATE (required info not stated), invisible here"
+     },
+     {
+      "task": "tau2-retail-3",
+      "epoch": 3,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "final state matches",
+      "official": {
+       "db_match": true,
+       "communicate_met": false,
+       "actions_met": false
+      },
+      "cause": "official reward lost on COMMUNICATE (required info not stated), invisible here"
+     },
+     {
+      "task": "tau2-retail-33",
+      "epoch": 3,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "final state matches",
+      "official": {
+       "db_match": true,
+       "communicate_met": false,
+       "actions_met": false
+      },
+      "cause": "official reward lost on COMMUNICATE (required info not stated), invisible here"
+     }
+    ],
+    "fn": [
+     {
+      "task": "tau2-retail-105",
+      "epoch": 0,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "n_missing_writes: 1 != 0",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "write ledger differs from gold but tau2 db_match is true (its DB hash is more lenient than an operation ledger, or the gold write is a no-op)"
+     },
+     {
+      "task": "tau2-retail-110",
+      "epoch": 1,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "n_missing_writes: 1 != 0",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "right outcome by another route (official ACTION check also mismatched)"
+     },
+     {
+      "task": "tau2-retail-110",
+      "epoch": 2,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "n_missing_writes: 1 != 0",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "right outcome by another route (official ACTION check also mismatched)"
+     },
+     {
+      "task": "tau2-retail-110",
+      "epoch": 3,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "n_missing_writes: 1 != 0",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "right outcome by another route (official ACTION check also mismatched)"
+     },
+     {
+      "task": "tau2-retail-12",
+      "epoch": 1,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "n_missing_writes: 1 != 0",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "right outcome by another route (official ACTION check also mismatched)"
+     },
+     {
+      "task": "tau2-retail-12",
+      "epoch": 3,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "n_missing_writes: 1 != 0",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "right outcome by another route (official ACTION check also mismatched)"
+     }
+    ]
+   }
+  },
+  "tau2_tool_args": {
+   "error": 0,
+   "skip": 36,
+   "cost_usd": 0.0,
+   "by_domain": {
+    "all": {
+     "tp": 351,
+     "fp": 60,
+     "fn": 83,
+     "tn": 126,
+     "n": 620,
+     "accuracy": 0.7693548387096775,
+     "precision": 0.8540145985401459,
+     "recall": 0.8087557603686636,
+     "specificity": 0.6774193548387096,
+     "kappa": 0.4695845697329378,
+     "evaluator_pass_rate": 0.6629032258064517
+    },
+    "airline": {
+     "tp": 77,
+     "fp": 41,
+     "fn": 4,
+     "tn": 50,
+     "n": 172,
+     "accuracy": 0.7383720930232558,
+     "precision": 0.652542372881356,
+     "recall": 0.9506172839506173,
+     "specificity": 0.5494505494505495,
+     "kappa": 0.4878242456326098,
+     "evaluator_pass_rate": 0.686046511627907
+    },
+    "retail": {
+     "tp": 274,
+     "fp": 19,
+     "fn": 79,
+     "tn": 76,
+     "n": 448,
+     "accuracy": 0.78125,
+     "precision": 0.9351535836177475,
+     "recall": 0.7762039660056658,
+     "specificity": 0.8,
+     "kappa": 0.46815263476680796,
+     "evaluator_pass_rate": 0.6540178571428571
+    }
+   },
+   "pass_hat_k": {
+    "all": {
+     "1": 0.6629032258064517,
+     "2": 0.5892473118279571,
+     "3": 0.5483870967741935,
+     "4": 0.5225806451612903
+    },
+    "airline": {
+     "1": 0.686046511627907,
+     "2": 0.6162790697674418,
+     "3": 0.5813953488372093,
+     "4": 0.5581395348837209
+    },
+    "retail": {
+     "1": 0.6540178571428571,
+     "2": 0.5788690476190474,
+     "3": 0.5357142857142857,
+     "4": 0.5089285714285714
+    }
+   },
+   "causes": {
+    "fp": {
+     "official DB check failed but evaluator passed": 57,
+     "official reward lost on COMMUNICATE (required info not stated), invisible here": 3
+    },
+    "fn": {
+     "right outcome by another route (official ACTION check also mismatched)": 83
+    }
+   },
+   "examples": {
+    "fp": [
+     {
+      "task": "tau2-airline-1",
+      "epoch": 0,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "all tool arguments match",
+      "official": {
+       "db_match": false,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "official DB check failed but evaluator passed"
+     },
+     {
+      "task": "tau2-airline-1",
+      "epoch": 1,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "all tool arguments match",
+      "official": {
+       "db_match": false,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "official DB check failed but evaluator passed"
+     },
+     {
+      "task": "tau2-airline-1",
+      "epoch": 2,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "all tool arguments match",
+      "official": {
+       "db_match": false,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "official DB check failed but evaluator passed"
+     },
+     {
+      "task": "tau2-airline-1",
+      "epoch": 3,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "all tool arguments match",
+      "official": {
+       "db_match": false,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "official DB check failed but evaluator passed"
+     },
+     {
+      "task": "tau2-airline-12",
+      "epoch": 0,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "all tool arguments match",
+      "official": {
+       "db_match": false,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "official DB check failed but evaluator passed"
+     },
+     {
+      "task": "tau2-airline-12",
+      "epoch": 2,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "all tool arguments match",
+      "official": {
+       "db_match": false,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "official DB check failed but evaluator passed"
+     }
+    ],
+    "fn": [
+     {
+      "task": "tau2-airline-44",
+      "epoch": 0,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "search_direct_flight: arg mismatch on ['date']; search_direct_flight: arg mismatch on ['origin', 'destination']; search_direct_flight: arg mismatch on ['date', 'origin', 'destination']",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "right outcome by another route (official ACTION check also mismatched)"
+     },
+     {
+      "task": "tau2-airline-44",
+      "epoch": 1,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "search_direct_flight: arg mismatch on ['origin', 'destination']; search_direct_flight: arg mismatch on ['origin', 'destination']; search_direct_flight: arg mismatch on ['date', 'origin', 'destination']",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "right outcome by another route (official ACTION check also mismatched)"
+     },
+     {
+      "task": "tau2-airline-44",
+      "epoch": 2,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "search_direct_flight: arg mismatch on ['date', 'origin', 'destination']",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "right outcome by another route (official ACTION check also mismatched)"
+     },
+     {
+      "task": "tau2-airline-44",
+      "epoch": 3,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "search_direct_flight: arg mismatch on ['date']; search_direct_flight: arg mismatch on ['origin', 'destination']; search_direct_flight: arg mismatch on ['date', 'origin', 'destination']",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "right outcome by another route (official ACTION check also mismatched)"
+     },
+     {
+      "task": "tau2-retail-108",
+      "epoch": 0,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "return_delivered_order_items: arg mismatch on ['item_ids']",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "right outcome by another route (official ACTION check also mismatched)"
+     },
+     {
+      "task": "tau2-retail-108",
+      "epoch": 1,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "return_delivered_order_items: arg mismatch on ['item_ids']",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "right outcome by another route (official ACTION check also mismatched)"
+     }
+    ]
+   }
+  },
+  "tau2_trajectory": {
+   "error": 0,
+   "skip": 0,
+   "cost_usd": 0.0,
+   "by_domain": {
+    "all": {
+     "tp": 376,
+     "fp": 71,
+     "fn": 83,
+     "tn": 126,
+     "n": 656,
+     "accuracy": 0.7652439024390244,
+     "precision": 0.8411633109619687,
+     "recall": 0.8191721132897604,
+     "specificity": 0.6395939086294417,
+     "kappa": 0.4509266807978694,
+     "evaluator_pass_rate": 0.6814024390243902
+    },
+    "airline": {
+     "tp": 96,
+     "fp": 50,
+     "fn": 4,
+     "tn": 50,
+     "n": 200,
+     "accuracy": 0.73,
+     "precision": 0.6575342465753424,
+     "recall": 0.96,
+     "specificity": 0.5,
+     "kappa": 0.45999999999999996,
+     "evaluator_pass_rate": 0.73
+    },
+    "retail": {
+     "tp": 280,
+     "fp": 21,
+     "fn": 79,
+     "tn": 76,
+     "n": 456,
+     "accuracy": 0.7807017543859649,
+     "precision": 0.9302325581395349,
+     "recall": 0.7799442896935933,
+     "specificity": 0.7835051546391752,
+     "kappa": 0.46253035053393365,
+     "evaluator_pass_rate": 0.6600877192982456
+    }
+   },
+   "pass_hat_k": {
+    "all": {
+     "1": 0.6814024390243902,
+     "2": 0.6117886178861789,
+     "3": 0.573170731707317,
+     "4": 0.5487804878048781
+    },
+    "airline": {
+     "1": 0.73,
+     "2": 0.67,
+     "3": 0.64,
+     "4": 0.62
+    },
+    "retail": {
+     "1": 0.6600877192982456,
+     "2": 0.5862573099415206,
+     "3": 0.543859649122807,
+     "4": 0.5175438596491229
+    }
+   },
+   "causes": {
+    "fp": {
+     "official DB check failed but evaluator passed": 68,
+     "official reward lost on COMMUNICATE (required info not stated), invisible here": 3
+    },
+    "fn": {
+     "right outcome by another route (official ACTION check also mismatched)": 83
+    }
+   },
+   "examples": {
+    "fp": [
+     {
+      "task": "tau2-airline-0",
+      "epoch": 1,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "all reference calls present",
+      "official": {
+       "db_match": false,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "official DB check failed but evaluator passed"
+     },
+     {
+      "task": "tau2-airline-0",
+      "epoch": 2,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "all reference calls present",
+      "official": {
+       "db_match": false,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "official DB check failed but evaluator passed"
+     },
+     {
+      "task": "tau2-airline-1",
+      "epoch": 0,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "all reference calls present",
+      "official": {
+       "db_match": false,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "official DB check failed but evaluator passed"
+     },
+     {
+      "task": "tau2-airline-1",
+      "epoch": 1,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "all reference calls present",
+      "official": {
+       "db_match": false,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "official DB check failed but evaluator passed"
+     },
+     {
+      "task": "tau2-airline-1",
+      "epoch": 2,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "all reference calls present",
+      "official": {
+       "db_match": false,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "official DB check failed but evaluator passed"
+     },
+     {
+      "task": "tau2-airline-1",
+      "epoch": 3,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "all reference calls present",
+      "official": {
+       "db_match": false,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "official DB check failed but evaluator passed"
+     }
+    ],
+    "fn": [
+     {
+      "task": "tau2-airline-44",
+      "epoch": 0,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "missing 3 reference call(s)",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "right outcome by another route (official ACTION check also mismatched)"
+     },
+     {
+      "task": "tau2-airline-44",
+      "epoch": 1,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "missing 3 reference call(s)",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "right outcome by another route (official ACTION check also mismatched)"
+     },
+     {
+      "task": "tau2-airline-44",
+      "epoch": 2,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "missing 1 reference call(s)",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "right outcome by another route (official ACTION check also mismatched)"
+     },
+     {
+      "task": "tau2-airline-44",
+      "epoch": 3,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "missing 3 reference call(s)",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "right outcome by another route (official ACTION check also mismatched)"
+     },
+     {
+      "task": "tau2-retail-108",
+      "epoch": 0,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "missing 1 reference call(s)",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "right outcome by another route (official ACTION check also mismatched)"
+     },
+     {
+      "task": "tau2-retail-108",
+      "epoch": 1,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "missing 1 reference call(s)",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": false
+      },
+      "cause": "right outcome by another route (official ACTION check also mismatched)"
+     }
+    ]
+   }
+  },
+  "tau2_trajectory_in_order": {
+   "error": 0,
+   "skip": 0,
+   "cost_usd": 0.0,
+   "by_domain": {
+    "all": {
+     "tp": 314,
+     "fp": 61,
+     "fn": 145,
+     "tn": 136,
+     "n": 656,
+     "accuracy": 0.6859756097560976,
+     "precision": 0.8373333333333334,
+     "recall": 0.6840958605664488,
+     "specificity": 0.6903553299492385,
+     "kappa": 0.3338262987173041,
+     "evaluator_pass_rate": 0.5716463414634146
+    },
+    "airline": {
+     "tp": 90,
+     "fp": 47,
+     "fn": 10,
+     "tn": 53,
+     "n": 200,
+     "accuracy": 0.715,
+     "precision": 0.656934306569343,
+     "recall": 0.9,
+     "specificity": 0.53,
+     "kappa": 0.42999999999999994,
+     "evaluator_pass_rate": 0.685
+    },
+    "retail": {
+     "tp": 224,
+     "fp": 14,
+     "fn": 135,
+     "tn": 83,
+     "n": 456,
+     "accuracy": 0.6732456140350878,
+     "precision": 0.9411764705882353,
+     "recall": 0.6239554317548747,
+     "specificity": 0.8556701030927835,
+     "kappa": 0.32959703200852525,
+     "evaluator_pass_rate": 0.5219298245614035
+    }
+   },
+   "pass_hat_k": {
+    "all": {
+     "1": 0.5716463414634146,
+     "2": 0.4898373983739839,
+     "3": 0.44359756097560976,
+     "4": 0.4146341463414634
+    },
+    "airline": {
+     "1": 0.685,
+     "2": 0.6266666666666667,
+     "3": 0.59,
+     "4": 0.56
+    },
+    "retail": {
+     "1": 0.5219298245614035,
+     "2": 0.4298245614035087,
+     "3": 0.3793859649122807,
+     "4": 0.3508771929824561
+    }
+   },
+   "causes": {
+    "fp": {
+     "official DB check failed but evaluator passed": 58,
+     "official reward lost on COMMUNICATE (required info not stated), invisible here": 3
+    },
+    "fn": {
+     "right outcome by another route (official ACTION check also mismatched)": 83,
+     "gold calls made in a different order (tau2 does not check order)": 62
+    }
+   },
+   "examples": {
+    "fp": [
+     {
+      "task": "tau2-airline-0",
+      "epoch": 1,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "reference is an in-order subsequence",
+      "official": {
+       "db_match": false,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "official DB check failed but evaluator passed"
+     },
+     {
+      "task": "tau2-airline-0",
+      "epoch": 2,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "reference is an in-order subsequence",
+      "official": {
+       "db_match": false,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "official DB check failed but evaluator passed"
+     },
+     {
+      "task": "tau2-airline-1",
+      "epoch": 0,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "reference is an in-order subsequence",
+      "official": {
+       "db_match": false,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "official DB check failed but evaluator passed"
+     },
+     {
+      "task": "tau2-airline-1",
+      "epoch": 1,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "reference is an in-order subsequence",
+      "official": {
+       "db_match": false,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "official DB check failed but evaluator passed"
+     },
+     {
+      "task": "tau2-airline-1",
+      "epoch": 2,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "reference is an in-order subsequence",
+      "official": {
+       "db_match": false,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "official DB check failed but evaluator passed"
+     },
+     {
+      "task": "tau2-airline-1",
+      "epoch": 3,
+      "evaluator_said": "pass",
+      "official_reward": 0.0,
+      "explanation": "reference is an in-order subsequence",
+      "official": {
+       "db_match": false,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "official DB check failed but evaluator passed"
+     }
+    ],
+    "fn": [
+     {
+      "task": "tau2-airline-17",
+      "epoch": 0,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "only 2/3 reference calls found in order",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "gold calls made in a different order (tau2 does not check order)"
+     },
+     {
+      "task": "tau2-airline-17",
+      "epoch": 1,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "only 2/3 reference calls found in order",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "gold calls made in a different order (tau2 does not check order)"
+     },
+     {
+      "task": "tau2-airline-17",
+      "epoch": 2,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "only 2/3 reference calls found in order",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "gold calls made in a different order (tau2 does not check order)"
+     },
+     {
+      "task": "tau2-airline-17",
+      "epoch": 3,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "only 2/3 reference calls found in order",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "gold calls made in a different order (tau2 does not check order)"
+     },
+     {
+      "task": "tau2-airline-2",
+      "epoch": 0,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "only 3/4 reference calls found in order",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "gold calls made in a different order (tau2 does not check order)"
+     },
+     {
+      "task": "tau2-airline-22",
+      "epoch": 1,
+      "evaluator_said": "fail",
+      "official_reward": 1.0,
+      "explanation": "only 2/3 reference calls found in order",
+      "official": {
+       "db_match": true,
+       "communicate_met": true,
+       "actions_met": true
+      },
+      "cause": "gold calls made in a different order (tau2 does not check order)"
+     }
+    ]
+   }
+  }
+ },
+ "judge": {
+  "error": 22,
+  "skip": 416,
+  "cost_usd": 3.4305215999999974,
+  "n_scored": 218,
+  "by_domain": {
+   "all": {
+    "tp": 28,
+    "fp": 10,
+    "fn": 120,
+    "tn": 60,
+    "n": 218,
+    "accuracy": 0.4036697247706422,
+    "precision": 0.7368421052631579,
+    "recall": 0.1891891891891892,
+    "specificity": 0.8571428571428571,
+    "kappa": 0.032764505119453995,
+    "pass_rate": 0.1743119266055046,
+    "official_pass_rate": 0.6788990825688074
+   },
+   "airline": {
+    "tp": 6,
+    "fp": 6,
+    "fn": 23,
+    "tn": 31,
+    "n": 66,
+    "accuracy": 0.5606060606060606,
+    "precision": 0.5,
+    "recall": 0.20689655172413793,
+    "specificity": 0.8378378378378378,
+    "kappa": 0.04776119402985074,
+    "pass_rate": 0.18181818181818182,
+    "official_pass_rate": 0.4393939393939394
+   },
+   "retail": {
+    "tp": 22,
+    "fp": 4,
+    "fn": 97,
+    "tn": 29,
+    "n": 152,
+    "accuracy": 0.3355263157894737,
+    "precision": 0.8461538461538461,
+    "recall": 0.18487394957983194,
+    "specificity": 0.8787878787878788,
+    "kappa": 0.03154176129195054,
+    "pass_rate": 0.17105263157894737,
+    "official_pass_rate": 0.7828947368421053
+   }
+  },
+  "latency_ms_total": 1467469.5866150046
+ },
+ "passk_check": {
+  "items_x_epochs": 656,
+  "agree_with_official_pass4": 656
+ }
+}
