@@ -302,7 +302,24 @@ def summarize(
             "errors": labels.count("error"),
             "cost_usd": sum(r["res"]["cost_usd"] for r in rows),
         }
-    # pass_all per (item, epoch) over the considered (gating) results
+    # Per-evaluator pass^k / pass@k over items: for each item, c passes out of n scored epochs.
+    # skip and error results are excluded, so n is the number of scored epochs for that item.
+    for rows in by_ev.values():
+        per_item_ev: dict[Any, list[bool]] = defaultdict(list)
+        for r in rows:
+            if r["res"]["label"] in ("pass", "fail"):
+                per_item_ev[r["item"]].append(r["res"]["label"] == "pass")
+        ev_at: dict[str, float] = {}
+        ev_hat: dict[str, float] = {}
+        for k in range(1, epochs + 1):
+            vals = [(len(v), sum(v)) for v in per_item_ev.values() if len(v) >= k]
+            if vals:
+                ev_at[str(k)] = statistics.fmean(ea.pass_at_k(n, c, k) for n, c in vals)
+                ev_hat[str(k)] = statistics.fmean(ea.pass_hat_k(n, c, k) for n, c in vals)
+        evaluators[rows[0]["row"]["name"]].update({"pass_at_k": ev_at, "pass_hat_k": ev_hat})
+    # Combined pass_all per (item, epoch) over the considered results: every non-skip gating
+    # result (judges and l4.passk included; an error counts as not passing), or, when nothing
+    # is gating, every non-skip non-L2 result. Nothing else is excluded.
     cell: dict[tuple, list[bool]] = defaultdict(list)
     for r in _considered(records):
         cell[(r["item"], r["epoch"])].append(r["res"]["label"] == "pass")

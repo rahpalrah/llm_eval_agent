@@ -232,3 +232,32 @@ def test_pii_detects_indian_and_international_phones(text):
 def test_pii_phone_no_false_positive_on_plant_numbers(text):
 
     assert "phone" not in find_pii(text, ["phone"]), text
+
+
+def test_tool_args_empty_reference_skips(ctx):
+    obs = Observation(output="", trajectory=[{"tool": "t", "args": {"id": 1}}])
+    for case, params in [
+        (EvalCase(id="e", input="x", reference=[]), {}),
+        (EvalCase(id="e", input="x"), {"expected_calls": []}),
+    ]:
+        res = run("l1.tool_args", params, case, obs, ctx)
+        assert res.label == "skip" and "no expected" in res.explanation
+
+
+def test_tool_args_exact_keys_only_apply_to_keys_the_expected_call_has(ctx, case):
+    expected = [
+        {"tool": "refund", "args": {"order_id": "A-1"}},
+        {"tool": "ship", "args": {"order_id": "A-1", "amount": 5}},
+    ]
+    params = {"expected_calls": expected, "exact_keys": ["order_id", "amount"]}
+    traj = [
+        {"tool": "refund", "args": {"order_id": "A-1", "amount": 99}},
+        {"tool": "ship", "args": {"order_id": "A-1", "amount": 5}},
+    ]
+    assert (
+        run("l1.tool_args", params, case, Observation(output="", trajectory=traj), ctx).label
+        == "pass"
+    )
+    traj[1]["args"]["amount"] = 6
+    res = run("l1.tool_args", params, case, Observation(output="", trajectory=traj), ctx)
+    assert res.label == "fail" and "amount" in res.explanation

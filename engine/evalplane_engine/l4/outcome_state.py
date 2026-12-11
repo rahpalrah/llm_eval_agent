@@ -20,6 +20,7 @@ def diff_state(
     *,
     subset: bool = False,
     tol: float = 0.0,
+    exact_lists: bool = False,
     path: str = "",
 ) -> tuple[list[str], int]:
     """Return (differences, number of compared leaves). Dotted paths; list indices as ``[i]``."""
@@ -35,7 +36,9 @@ def diff_state(
                 diffs.append(f"{sub}: missing")
                 leaves += 1
                 continue
-            d, n = diff_state(actual[key], want, ignore, subset=subset, tol=tol, path=sub)
+            d, n = diff_state(
+                actual[key], want, ignore, subset=subset, tol=tol, exact_lists=exact_lists, path=sub
+            )
             diffs += d
             leaves += n
         if not subset:
@@ -48,17 +51,21 @@ def diff_state(
     if isinstance(expected, list) and isinstance(actual, list):
         diffs = []
         leaves = 0
-        if len(actual) != len(expected) and not subset:
+        # in subset mode lists are prefix-compared unless exact_lists asks for an exact match
+        loose = subset and not exact_lists
+        if len(actual) != len(expected) and not loose:
             diffs.append(f"{path or '$'}: length {len(actual)} != {len(expected)}")
             leaves += 1
         for i, want in enumerate(expected):
             sub = f"{path}[{i}]"
             if i >= len(actual):
-                if subset:
+                if loose:
                     diffs.append(f"{sub}: missing")
                     leaves += 1
                 continue
-            d, n = diff_state(actual[i], want, ignore, subset=subset, tol=tol, path=sub)
+            d, n = diff_state(
+                actual[i], want, ignore, subset=subset, tol=tol, exact_lists=exact_lists, path=sub
+            )
             diffs += d
             leaves += n
         return diffs, leaves
@@ -80,13 +87,17 @@ def diff_state(
     layer="L4",
     description=(
         "Deep-compares obs.final_state with the expected state (params.expected or "
-        "case.reference), with ignore-keys; score is the fraction of matching leaves."
+        "case.reference), with ignore-keys; score is the fraction of matching leaves. With "
+        "subset=true, extra dict keys are allowed and lists are compared as subsets (an empty "
+        "expected list matches any list); set exact_lists=true to require lists to match "
+        "exactly (same elements, in order) even in subset mode."
     ),
     params_schema=schema(
         {
             "expected": {"type": "object"},
             "ignore_keys": {"type": "array", "items": {"type": "string"}},
             "subset": {"type": "boolean"},
+            "exact_lists": {"type": "boolean"},
             "numeric_tolerance": {"type": "number", "minimum": 0},
         }
     ),
@@ -104,6 +115,7 @@ class OutcomeState(BaseEvaluator):
             set(self.params.get("ignore_keys", [])),
             subset=self.params.get("subset", False),
             tol=self.params.get("numeric_tolerance", 0.0),
+            exact_lists=self.params.get("exact_lists", False),
         )
         score = 1.0 if leaves == 0 else max(0.0, 1 - len(diffs) / leaves)
         ok = not diffs

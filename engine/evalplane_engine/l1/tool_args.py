@@ -24,9 +24,10 @@ def values_equal(a: Any, b: Any, tol: float = 0.0) -> bool:
 def args_match(
     actual: dict, expected: dict, exact_keys: list[str] | None, ignore_keys: list[str], tol: float
 ) -> tuple[bool, list[str]]:
-    keys = exact_keys if exact_keys else [k for k in expected if k not in ignore_keys]
+    # exact_keys narrows the check to those keys, but only the ones this expected call has
+    keys = [k for k in exact_keys if k in expected] if exact_keys else list(expected)
     keys = [k for k in keys if k not in ignore_keys]
-    bad = [k for k in keys if k not in actual or not values_equal(actual[k], expected.get(k), tol)]
+    bad = [k for k in keys if k not in actual or not values_equal(actual[k], expected[k], tol)]
     return not bad, bad
 
 
@@ -35,7 +36,10 @@ def args_match(
     layer="L1",
     description=(
         "Tool-call arguments must match expected calls exactly on configured keys "
-        "(IDs, amounts); free-text keys are ignored."
+        "(IDs, amounts); free-text keys are ignored. exact_keys restricts the check to those keys "
+        "that each expected call actually has (absent keys are not constrained). An empty "
+        "expected call list constrains nothing and returns skip; no expected list at all is an "
+        "error."
     ),
     params_schema=schema(
         {
@@ -57,6 +61,10 @@ class ToolArgs(BaseEvaluator):
     def _evaluate(self, case: EvalCase, obs: Observation, ctx: EvalContext) -> EvalResult:
         p = self.params
         expected = p.get("expected_calls") or case.reference
+        if expected is None and p.get("expected_calls") == []:
+            expected = []
+        if isinstance(expected, list) and not expected:
+            return self.result("skip", None, "no expected tool calls: nothing to check")
         if not isinstance(expected, list) or not expected:
             return self.result("error", None, "no expected_calls (params or case.reference list)")
         exact = p.get("exact_keys")

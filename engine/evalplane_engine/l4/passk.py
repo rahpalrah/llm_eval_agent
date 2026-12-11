@@ -52,7 +52,9 @@ def _trial_ok(t: Any) -> bool:
     layer="L4",
     description=(
         "Reliability over repeated trials of one task: unbiased pass@k and pass^k. Trials come "
-        "from obs.output (list of bool/'pass'/'fail') or case.metadata {n, c}."
+        "from obs.output (list of bool/'pass'/'fail') or case.metadata {n, c}. It does not read a "
+        "run's epochs (it is a per-observation evaluator): run-level pass^k / pass@k across epochs "
+        "is in the run summary's per-evaluator breakdown (summary.evaluators[name].pass_hat_k)."
     ),
     params_schema=schema(
         {

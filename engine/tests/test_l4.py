@@ -50,6 +50,31 @@ def test_diff_state_types_and_tolerance():
     assert diff_state([1, 2, 3], [1, 2], subset=True)[0] == []
 
 
+def test_outcome_state_exact_lists_in_subset_mode(ctx):
+    def go(expected, actual, **params):
+        case = EvalCase(id="l", input="q", reference=expected)
+        obs = Observation(output="", final_state=actual)
+        return run("l4.outcome_state", {"subset": True, **params}, case, obs, ctx)
+
+    # default: lists are compared as subsets, an empty expected list matches anything
+    assert go({"xs": []}, {"xs": [1]}).label == "pass"
+    assert go({"xs": [1]}, {"xs": [1, 2]}).label == "pass"
+    # exact_lists: same elements, in order
+    res = go({"xs": []}, {"xs": [1]}, exact_lists=True)
+    assert res.label == "fail" and "length 1 != 0" in res.explanation
+    assert go({"xs": []}, {"xs": []}, exact_lists=True).label == "pass"
+    assert go({"xs": [1]}, {"xs": [1, 2]}, exact_lists=True).label == "fail"
+    assert go({"xs": [1, 2]}, {"xs": [1]}, exact_lists=True).label == "fail"
+    assert go({"xs": [1, 2]}, {"xs": [2, 1]}, exact_lists=True).label == "fail"
+    # dict keys stay subset-matched, including dicts inside lists
+    assert go({"xs": [1]}, {"xs": [1], "extra": 1}, exact_lists=True).label == "pass"
+    assert go({"xs": [{"a": 1}]}, {"xs": [{"a": 1, "b": 2}]}, exact_lists=True).label == "pass"
+    # without subset the flag changes nothing
+    case = EvalCase(id="l", input="q", reference={"xs": [1]})
+    obs = Observation(output="", final_state={"xs": [1, 2]})
+    assert run("l4.outcome_state", {"exact_lists": True}, case, obs, ctx).label == "fail"
+
+
 # ---- trajectory -----------------------------------------------------------------------------
 REF = [
     {"tool": "search", "args": {"q": "x"}},
