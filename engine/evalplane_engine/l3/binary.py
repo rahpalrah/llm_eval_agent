@@ -84,14 +84,22 @@ def judge_binary(
     return (verdict and not auto), reasoning, {"auto_fail_triggered": auto}
 
 
+_JUDGE_PARAMS = {
+    **BINARY_PARAMS,
+    # self-consistency: ask the same judge N times (odd), majority verdict wins
+    "votes": {"type": "integer", "enum": [1, 3, 5, 7]},
+}
+
+
 @register(
     "l3.binary_judge",
     layer="L3",
     description=(
         "LLM judge: one failure mode, pass/fail verdict after written reasoning; supports "
-        "rubric, auto-fail conditions, optional reference answer and few-shot examples."
+        "rubric, auto-fail conditions, optional reference answer and few-shot examples; "
+        "`votes` (3, 5, 7) asks the judge repeatedly and takes the majority verdict."
     ),
-    params_schema=schema(BINARY_PARAMS, ["judge", "rubric"]),
+    params_schema=schema(_JUDGE_PARAMS, ["judge", "rubric"]),
 )
 class BinaryJudge(JudgeEvaluator):
     def _evaluate(self, case: EvalCase, obs: Observation, ctx: EvalContext) -> EvalResult:
@@ -105,7 +113,30 @@ class BinaryJudge(JudgeEvaluator):
                     metadata={"auto_fail_triggered": True, "judge_calls": 0},
                 )
         sess = self.session(case, ctx)
-        passed, reasoning, meta = judge_binary(self.params, case, output_text, sess)
+        n = int(self.params.get("votes", 1))
+        if n == 1:
+            passed, reasoning, meta = judge_binary(self.params, case, output_text, sess)
+            return self.finish(
+                "pass" if passed else "fail", 1.0 if passed else 0.0, reasoning, sess, **meta
+            )
+        ballots: list[dict] = []
+        for _ in range(n):
+            try:
+                ok, why, extra = judge_binary(self.params, case, output_text, sess)
+                ballots.append({"vote": "pass" if ok else "fail", "reasoning": why, **extra})
+            except EvaluatorError as exc:
+                ballots.append({"vote": "error", "reasoning": str(exc)})
+        valid = [b for b in ballots if b["vote"] != "error"]
+        if len(valid) * 2 <= n:
+            raise EvaluatorError(f"only {len(valid)}/{n} judge votes returned a verdict")
+        passes = sum(b["vote"] == "pass" for b in valid)
+        passed = passes * 2 > len(valid)  # ties (possible after errors) fail
+        why = next(b["reasoning"] for b in valid if (b["vote"] == "pass") == passed)
         return self.finish(
-            "pass" if passed else "fail", 1.0 if passed else 0.0, reasoning, sess, **meta
+            "pass" if passed else "fail",
+            passes / len(valid),
+            f"{passes}/{len(valid)} votes pass. {why}",
+            sess,
+            votes=[{"vote": b["vote"], "reasoning": b["reasoning"][:300]} for b in ballots],
+            auto_fail_triggered=any(b.get("auto_fail_triggered") for b in valid) and not passed,
         )

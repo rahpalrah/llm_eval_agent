@@ -121,6 +121,8 @@ def evaluators() -> list[dict]:
             "params": {
                 "judge": {"provider": "azure_openai"},
                 "include_context": True,
+                # self-consistency: single-call kappa was 0.44-0.53 with large run-to-run noise
+                "votes": 3,
                 "rubric": (
                     "The CONTEXT is the only source of truth for a retrieval-augmented assistant. "
                     "Judge like a careful human fact-checker, not a pedant. FAIL only for a material "
