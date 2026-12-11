@@ -199,11 +199,8 @@ def seed_calibration(
             passed[name] = True
             continue
         try:
-            cal = api.call(
-                "POST", f"/v1/evaluators/{ev['id']}/calibrate", {"split": "dev"},
-                query={"wait": "true"}, timeout=900,
-            )  # fmt: skip
-        except ApiError as exc:
+            cal = _calibrate_async(api, ev, history)
+        except (ApiError, TimeoutError) as exc:
             print(f"  {name}: calibration failed: {exc}")
             passed[name] = False
             continue
@@ -212,6 +209,26 @@ def seed_calibration(
             f"  {name}: calibration {'PASSED' if cal['passed'] else 'DID NOT PASS'} ({_metrics(cal)})"
         )
     return passed
+
+
+def _calibrate_async(
+    api: Client, ev: dict, history: list[dict], timeout_s: float = 1800, poll_s: float = 10
+) -> dict:
+    """Queue calibration on the worker and poll for its result.
+
+    Inline calibration (?wait=true) runs every judge call inside one HTTP request,
+    which the ingress cuts off (504) once there are more than a few dozen labels.
+    """
+    seen = {c["id"] for c in history}
+    api.call("POST", f"/v1/evaluators/{ev['id']}/calibrate", {"split": "dev"})
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        time.sleep(poll_s)
+        rows = api.call("GET", f"/v1/evaluators/{ev['id']}/calibrations")["data"]
+        new = [c for c in rows if c["id"] not in seen and c["evaluator_version"] == ev["version"]]
+        if new:
+            return new[0]
+    raise TimeoutError(f"no calibration result after {timeout_s:.0f}s")
 
 
 def _metrics(cal: dict) -> str:
