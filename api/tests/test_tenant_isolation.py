@@ -54,7 +54,9 @@ def test_no_route_serves_another_projects_resource(client, proj, other):
         path = tmpl
         for p in params:
             path = path.replace("{" + p + "}", ids[p])
-        for method in sorted(m.upper() for m in ops if m in ("get", "post", "patch", "put", "delete")):
+        for method in sorted(
+            m.upper() for m in ops if m in ("get", "post", "patch", "put", "delete")
+        ):
             body = {} if method in ("POST", "PATCH", "PUT") else None
             r = other.req(method, path, json=body)
             checked += 1
