@@ -6,7 +6,7 @@
 | `modules/openai-role.bicep` | `Cognitive Services OpenAI User` on an existing Azure OpenAI account (any RG) |
 | `app.bicep` | `api` (HTTPS, multiple revisions, HTTP scale rule, 3 probes), `worker` (no ingress), `otel-collector` (internal ingress) |
 | `migration-job.bicep` | Container Apps Job running `python -m app.migrate` |
-| `monitoring.bicep` | Alerts: 5xx, restarts, p95 latency, job failures, Postgres CPU and storage; action group by email |
+| `monitoring.bicep` | Alerts: 5xx, restarts, p95 latency, job failures, project spending cap reached, Postgres CPU and storage; action group by email |
 | `foundation.{dev,prod}.bicepparam` | Per-environment parameters for the foundation |
 | `release.ps1` | build, push, migrate, new revision at 0%, smoke, 10% then 100% with bake, auto-rollback |
 

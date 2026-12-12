@@ -6,7 +6,7 @@ from app.routers._util import COMMON_RESPONSES, Cursor, Limit, as_uuid, get_or_4
 from app.routers.runs import _guard, _run_with_sealed
 from app.services import calibration as cal
 from app.services import engine_adapter as ea
-from app.services import jobs
+from app.services import jobs, spend
 
 router = APIRouter(prefix="/v1", tags=["Calibration"], responses=COMMON_RESPONSES)
 
@@ -114,6 +114,7 @@ def calibrate(
 
         return JSONResponse(jsonable_encoder(row), status_code=201)
     with db.tx() as conn:
+        spend.check(p.project_id, conn=conn)
         job_id = jobs.enqueue(
             conn,
             "calibration.run",

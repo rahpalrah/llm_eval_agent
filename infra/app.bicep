@@ -57,6 +57,9 @@ param targetAllowlist string = ''
 param rateLimitPerMin int = 600
 @description('Default lifetime in days of new API keys. Empty = keys never expire.')
 param keyDefaultTtlDays string = ''
+
+@description('Monthly judge-spend cap in USD applied to newly created projects. Empty = no cap.')
+param defaultSpendCapUsd string = ''
 @secure()
 param appInsightsConnectionString string = ''
 param deployCollector bool = true
@@ -89,6 +92,8 @@ var runtimeEnv = concat([
   { name: 'EVALPLANE_ENV', value: envName }
   { name: 'EVALPLANE_RATE_LIMIT_PER_MIN', value: string(rateLimitPerMin) }
   { name: 'EVALPLANE_KEY_DEFAULT_TTL_DAYS', value: keyDefaultTtlDays }
+
+  { name: 'EVALPLANE_DEFAULT_SPEND_CAP_USD', value: defaultSpendCapUsd }
   { name: 'EVALPLANE_TARGET_ALLOWLIST', value: targetAllowlist }
   { name: 'AZURE_CLIENT_ID', value: identityClientId }
   { name: 'AZURE_OPENAI_ENDPOINT', value: azureOpenAiEndpoint }
