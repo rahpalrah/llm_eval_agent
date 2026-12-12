@@ -60,7 +60,7 @@ def judge(monkeypatch):
 
     def fake(entries, *a, **k):
         out = real(entries, *a, **k)
-        calls.append(str(a[1].input))
+        calls.append(str(a[0].input))
         for _, res in out:
             res["cost_usd"] = FIXED
         return out
