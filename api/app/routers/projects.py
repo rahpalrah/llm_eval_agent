@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header
 
 from app import audit, auth, crypto, db, schemas
+from app.config import get_settings
 from app.errors import ApiError, not_found
 from app.idempotency import Idem, IdemDep
 from app.routers._util import COMMON_RESPONSES, Cursor, Limit, as_uuid
@@ -43,9 +44,10 @@ def create_project(
             (body.name, db.J(body.settings)),
         ).fetchone()
         k = conn.execute(
-            "INSERT INTO api_keys (project_id, name, prefix, key_hash, role) "
-            "VALUES (%s,'bootstrap-admin',%s,%s,'admin') RETURNING id",
-            (proj["id"], prefix, key_hash),
+            "INSERT INTO api_keys (project_id, name, prefix, key_hash, role, expires_at) "
+            "VALUES (%s,'bootstrap-admin',%s,%s,'admin', now() + make_interval(days => %s::int)) "
+            "RETURNING id",
+            (proj["id"], prefix, key_hash, get_settings().key_default_ttl_days),
         ).fetchone()
         audit.log(
             conn, proj["id"], "bootstrap", "project.create", "project", proj["id"], None, proj
@@ -158,13 +160,15 @@ def delete_secret(name: str, p: auth.Principal = Depends(auth.ADMIN)):
 def create_key(
     body: schemas.ApiKeyCreate, p: auth.Principal = Depends(auth.ADMIN), idem: Idem = IdemDep
 ):
+    ttl_days = body.expires_in_days or get_settings().key_default_ttl_days
+
     def go():
         key, prefix, key_hash = auth.generate_key()
         with db.tx() as conn:
             row = conn.execute(
-                "INSERT INTO api_keys (project_id, name, prefix, key_hash, role) "
-                "VALUES (%s,%s,%s,%s,%s) RETURNING *",
-                (p.project_id, body.name, prefix, key_hash, body.role),
+                "INSERT INTO api_keys (project_id, name, prefix, key_hash, role, expires_at) "
+                "VALUES (%s,%s,%s,%s,%s, now() + make_interval(days => %s::int)) RETURNING *",
+                (p.project_id, body.name, prefix, key_hash, body.role, ttl_days),
             ).fetchone()
             audit.log(
                 conn,
@@ -188,7 +192,7 @@ def list_keys(
 ) -> schemas.Page:
     page = db.list_page(
         "SELECT t.id, t.project_id, t.name, t.prefix, t.role, t.revoked_at, t.last_used_at, "
-        "t.created_at FROM api_keys t",
+        "t.created_at, t.expires_at, t.rotated_from FROM api_keys t",
         ["t.project_id=%s"],
         [p.project_id],
         limit,
@@ -217,3 +221,65 @@ def revoke_key(key_id: str, p: auth.Principal = Depends(auth.ADMIN)):
             None,
             {"name": row["name"]},
         )
+
+
+@router.post(
+    "/api-keys/{key_id}/rotate",
+    response_model=schemas.ApiKeyCreated,
+    status_code=201,
+    summary="Rotate an API key (admin)",
+    description="Creates a replacement key with the same name and role. The old key keeps working "
+    "for `grace_hours` (default 24; 0 revokes it now), never longer than it already had.",
+    responses={409: {"description": "Key is revoked or already expired"}},
+)
+def rotate_key(
+    key_id: str,
+    body: schemas.ApiKeyRotate | None = None,
+    p: auth.Principal = Depends(auth.ADMIN),
+    idem: Idem = IdemDep,
+):
+    grace_hours = (body or schemas.ApiKeyRotate()).grace_hours
+    old_id = as_uuid(key_id, "API key")
+    ttl_days = get_settings().key_default_ttl_days
+
+    def go():
+        key, prefix, key_hash = auth.generate_key()
+        with db.tx() as conn:
+            old = conn.execute(
+                "SELECT id, name, role, revoked_at, (expires_at IS NOT NULL AND expires_at <= now()) "
+                "AS expired FROM api_keys WHERE project_id=%s AND id=%s FOR UPDATE",
+                (p.project_id, old_id),
+            ).fetchone()
+            if not old:
+                raise not_found("API key")
+            if old["revoked_at"] is not None:
+                raise ApiError(409, "conflict", "API key is revoked and cannot be rotated")
+            if old["expired"]:
+                raise ApiError(409, "conflict", "API key has expired and cannot be rotated")
+            if grace_hours == 0:
+                conn.execute("UPDATE api_keys SET revoked_at = now() WHERE id=%s", (old_id,))
+            else:
+                conn.execute(
+                    "UPDATE api_keys SET expires_at = LEAST(COALESCE(expires_at, 'infinity'), "
+                    "now() + make_interval(hours => %s::int)) WHERE id=%s",
+                    (grace_hours, old_id),
+                )
+            row = conn.execute(
+                "INSERT INTO api_keys (project_id, name, prefix, key_hash, role, expires_at, "
+                "rotated_from) VALUES (%s,%s,%s,%s,%s, now() + make_interval(days => %s::int), %s) "
+                "RETURNING *",
+                (p.project_id, old["name"], prefix, key_hash, old["role"], ttl_days, old_id),
+            ).fetchone()
+            audit.log(
+                conn,
+                p.project_id,
+                p.actor,
+                "api_key.rotate",
+                "api_key",
+                old_id,
+                None,
+                {"new_key_id": str(row["id"]), "name": old["name"], "grace_hours": grace_hours},
+            )
+        return {**{k: v for k, v in row.items() if k != "key_hash"}, "key": key}
+
+    return idem.run(p, f"api-keys/{old_id}/rotate", {"grace_hours": grace_hours}, go)
