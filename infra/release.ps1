@@ -31,6 +31,8 @@ param(
     [string] $AzureOpenAiTpm = '',
     [string] $AzureOpenAiEmbeddingDeployment = '',
     [string] $AzureOpenAiPricePer1M = '',
+    [string] $KeyDefaultTtlDays = '',
+    [string] $DefaultSpendCapUsd = '',
     [switch] $AzureOpenAiKeyInVault,
     [switch] $OtelIngestKeyInVault,
     [string] $AlertEmail = '',
@@ -186,7 +188,7 @@ $deployArgs = @(
     "revisionSuffix=$suffix", "previousRevision=$previous",
     "apiMinReplicas=$($scale.apiMin)", "apiMaxReplicas=$($scale.apiMax)", "workerMinReplicas=$($scale.workerMin)", "workerMaxReplicas=$($scale.workerMax)",
     "azureOpenAiEndpoint=$AzureOpenAiEndpoint", "azureOpenAiDefaultDeployment=$AzureOpenAiDefaultDeployment",
-    "azureOpenAiModel=$AzureOpenAiModel", "azureOpenAiRpm=$AzureOpenAiRpm", "azureOpenAiTpm=$AzureOpenAiTpm", "azureOpenAiPricePer1M=$AzureOpenAiPricePer1M",
+    "azureOpenAiModel=$AzureOpenAiModel", "azureOpenAiRpm=$AzureOpenAiRpm", "azureOpenAiTpm=$AzureOpenAiTpm", "azureOpenAiPricePer1M=$AzureOpenAiPricePer1M", "keyDefaultTtlDays=$KeyDefaultTtlDays", "defaultSpendCapUsd=$DefaultSpendCapUsd",
     "azureOpenAiKeyEnabled=$($AzureOpenAiKeyInVault.IsPresent.ToString().ToLowerInvariant())",
     "otelIngestKeyEnabled=$($OtelIngestKeyInVault.IsPresent.ToString().ToLowerInvariant())",
     "appInsightsConnectionString=$aiConn", "allowedIpRanges=$(ConvertTo-Json -InputObject @($AllowedIpRanges) -Compress)"
