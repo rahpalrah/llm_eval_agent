@@ -21,9 +21,13 @@ from tests.test_calibration import JUDGE, labels
 from tests.test_governance_l6 import FixedRng, ingest
 
 FIXED = 1.0
-ITEMS = [
-    {"external_id": f"q{i}", "input": f"{i}+{i}", "reference": str(2 * i)} for i in range(1, 5)
-]
+
+
+def items(tag):
+    return [
+        {"external_id": f"q{i}", "input": f"{tag} {i}+{i}", "reference": str(2 * i)}
+        for i in range(1, 5)
+    ]
 
 
 def observations():
@@ -48,13 +52,15 @@ def add_spend(p, usd, month=None):
 
 @pytest.fixture()
 def judge(monkeypatch):
-    """Every cascade result costs FIXED usd. `calls` records the size of each cascade call."""
+    """Every cascade result costs FIXED usd. `calls` records the input of each evaluated case.
+
+    The job queue is shared with other tests, so a test counts only calls for its own tag."""
     calls = []
     real = ea.run_cascade
 
     def fake(entries, *a, **k):
         out = real(entries, *a, **k)
-        calls.append(len(out))
+        calls.append(str(a[1].input))
         for _, res in out:
             res["cost_usd"] = FIXED
         return out
@@ -65,9 +71,14 @@ def judge(monkeypatch):
 
 @pytest.fixture()
 def setup(proj):
-    ds, _ = make_dataset(proj, ITEMS)
+    proj.tag = f"t{uuid.uuid4().hex[:8]}"
+    ds, _ = make_dataset(proj, items(proj.tag))
     em = make_evaluator(proj, "em", "l1.exact_match", {}, status="gating")
     return proj, ds, em
+
+
+def evaluated(judge, p):
+    return [c for c in judge if p.tag in c]
 
 
 def create_run(p, ds, em, **kw):
@@ -211,7 +222,7 @@ def test_run_is_blocked_at_queue_time_when_over_cap(setup, judge):
     assert err["code"] == "spend_cap_exceeded"
     assert err["details"]["used"] == 2 and err["details"]["cap"] == 2
     assert p.get("/v1/runs").json()["data"] == []
-    assert judge == []
+    assert evaluated(judge, p) == []
     # a client-driven run may be opened, but cannot be completed while over the cap
     set_cap(p, 100)
     run = p.post("/v1/runs", {"dataset_id": ds["id"], "evaluator_ids": [em["id"]]}).json()
@@ -233,7 +244,9 @@ def test_run_stops_mid_way_and_resumes_without_respending(setup, judge, monkeypa
     assert stopped["summary"]["reason"] == "spend_cap_exceeded"
     assert "spending cap" in stopped["summary"]["error"]
     kept = p.get(f"/v1/runs/{run['id']}/results?limit=100").json()["data"]
-    assert len(kept) == 3 and len(judge) == 3, "results scored before the cap stay stored"
+    assert len(kept) == 3 and len(evaluated(judge, p)) == 3, (
+        "results scored before the cap stay stored"
+    )
     assert me_spend(p)["used_usd"] == 3 * FIXED
 
     # still capped: cannot resume
@@ -250,7 +263,9 @@ def test_run_stops_mid_way_and_resumes_without_respending(setup, judge, monkeypa
         for r in p.get(f"/v1/runs/{run['id']}/results?limit=100").json()["data"]
     ]
     assert len(keys) == len(set(keys)) == 4
-    assert len(judge) == 4, "the three scored cells were not evaluated (or paid for) again"
+    assert len(evaluated(judge, p)) == 4, (
+        "the three scored cells were not evaluated (or paid for) again"
+    )
     assert me_spend(p)["used_usd"] == 4 * FIXED
 
 
