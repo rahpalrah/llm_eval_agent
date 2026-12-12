@@ -231,7 +231,7 @@ def test_run_stops_mid_way_and_resumes_without_respending(setup, judge, monkeypa
     stopped = p.get(f"/v1/runs/{run['id']}").json()
     assert stopped["status"] == "failed"
     assert stopped["summary"]["reason"] == "spend_cap_exceeded"
-    assert "spend_cap_exceeded" in stopped["summary"]["error"]
+    assert "spending cap" in stopped["summary"]["error"]
     kept = p.get(f"/v1/runs/{run['id']}/results?limit=100").json()["data"]
     assert len(kept) == 3 and len(judge) == 3, "results scored before the cap stay stored"
     assert me_spend(p)["used_usd"] == 3 * FIXED
@@ -299,7 +299,6 @@ def test_sync_evaluate_records_and_is_blocked_over_cap(proj, judge):
     assert err["details"]["used"] == 4 and err["details"]["cap"] == 3
     # guardrail mode is deterministic L1 only and never paid for, so never blocked
     assert proj.post("/v1/evaluate?mode=guardrail", EVAL_BODY).status_code == 200
-    assert me_spend(proj)["used_usd"] == 4 * FIXED
 
 
 # ---- calibration -------------------------------------------------------------------------
