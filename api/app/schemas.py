@@ -74,6 +74,22 @@ class SecretPut(BaseModel):
 class ApiKeyCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100, examples=["ci"])
     role: Role = "operator"
+    expires_in_days: int | None = Field(
+        None,
+        ge=1,
+        le=365,
+        description="Key lifetime in days. Omit for the server default "
+        "(EVALPLANE_KEY_DEFAULT_TTL_DAYS; no expiry when unset).",
+    )
+
+
+class ApiKeyRotate(BaseModel):
+    grace_hours: int = Field(
+        24,
+        ge=0,
+        le=720,
+        description="How long the old key keeps working. 0 revokes it immediately.",
+    )
 
 
 class ApiKeyOut(Out):
@@ -84,6 +100,8 @@ class ApiKeyOut(Out):
     revoked_at: datetime | None = None
     last_used_at: datetime | None = None
     created_at: datetime
+    expires_at: datetime | None = None
+    rotated_from: UUID | None = None
 
 
 class ApiKeyCreated(ApiKeyOut):

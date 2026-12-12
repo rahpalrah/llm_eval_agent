@@ -55,6 +55,8 @@ param otelIngestKeyEnabled bool = false
 
 param targetAllowlist string = ''
 param rateLimitPerMin int = 600
+@description('Default lifetime in days of new API keys. Empty = keys never expire.')
+param keyDefaultTtlDays string = ''
 @secure()
 param appInsightsConnectionString string = ''
 param deployCollector bool = true
@@ -86,6 +88,7 @@ var runtimeEnv = concat([
   { name: 'EVALPLANE_SECRET_KEY', secretRef: 'secret-key' }
   { name: 'EVALPLANE_ENV', value: envName }
   { name: 'EVALPLANE_RATE_LIMIT_PER_MIN', value: string(rateLimitPerMin) }
+  { name: 'EVALPLANE_KEY_DEFAULT_TTL_DAYS', value: keyDefaultTtlDays }
   { name: 'EVALPLANE_TARGET_ALLOWLIST', value: targetAllowlist }
   { name: 'AZURE_CLIENT_ID', value: identityClientId }
   { name: 'AZURE_OPENAI_ENDPOINT', value: azureOpenAiEndpoint }

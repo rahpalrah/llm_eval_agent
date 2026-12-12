@@ -6,8 +6,9 @@ import secrets
 import threading
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 
-from fastapi import Depends, Request
+from fastapi import Depends, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app import db
@@ -15,6 +16,7 @@ from app.config import get_settings
 from app.errors import ApiError
 
 KEY_PREFIX = "ep_live_"
+EXPIRY_WARNING = timedelta(days=14)
 ROLES = ("admin", "operator", "annotator", "ingest")
 bearer = HTTPBearer(
     auto_error=False,
@@ -105,7 +107,9 @@ def _oidc_principal(token: str) -> Principal:
 
 
 def authenticate(
-    request: Request, creds: HTTPAuthorizationCredentials | None = Depends(bearer)
+    request: Request,
+    response: Response,
+    creds: HTTPAuthorizationCredentials | None = Depends(bearer),
 ) -> Principal:
     if creds is None:
         raise ApiError(
@@ -117,10 +121,22 @@ def authenticate(
         row = db.fetchone(
             "UPDATE api_keys SET last_used_at = CASE WHEN last_used_at IS NULL OR "
             "last_used_at < now() - interval '60 seconds' THEN now() ELSE last_used_at END "
-            "WHERE key_hash = %s AND revoked_at IS NULL RETURNING id, project_id, role, name",
+            "WHERE key_hash = %s AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now()) "
+            "RETURNING id, project_id, role, name, expires_at",
             (hash_key(token),),
         )
         if not row:
+            if db.fetchone(
+                "SELECT 1 FROM api_keys WHERE key_hash = %s AND revoked_at IS NULL "
+                "AND expires_at <= now()",
+                (hash_key(token),),
+            ):
+                raise ApiError(
+                    401,
+                    "key_expired",
+                    "API key has expired; rotate or create a new key",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
             raise ApiError(
                 401,
                 "unauthorized",
@@ -128,6 +144,9 @@ def authenticate(
                 headers={"WWW-Authenticate": "Bearer"},
             )
         p = Principal(str(row["project_id"]), row["role"], f"key:{row['name']}", str(row["id"]))
+        exp = row["expires_at"]
+        if exp is not None and exp - datetime.now(UTC) <= EXPIRY_WARNING:
+            response.headers["X-EvalPlane-Key-Expires"] = exp.astimezone(UTC).isoformat()
     elif s.oidc_jwks_url:
         p = _oidc_principal(token)
     else:
