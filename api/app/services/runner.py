@@ -12,7 +12,7 @@ from fastapi.encoders import jsonable_encoder
 
 from app import crypto, db
 from app.services import engine_adapter as ea
-from app.services import events, jobs, otel_export, target_client
+from app.services import events, jobs, otel_export, spend, target_client
 
 log = logging.getLogger("evalplane.runner")
 CHUNK = 32
@@ -66,19 +66,21 @@ def _scored(stored: dict, pair: tuple, ev_ids: set) -> bool:
     return ev_ids <= set(stored.get((pair[0]["id"], pair[1]), {}))
 
 
-def _fail_run(run_id, message: str) -> None:
+def _fail_run(run_id, message: str, reason: str | None = None) -> None:
+    """Fail the run. `reason` is a machine-readable code (summary.reason) clients can act on."""
+    detail = {"error": message, **({"reason": reason} if reason else {})}
     with db.tx() as conn:
         conn.execute(
             "UPDATE runs SET status='failed', finished_at=now(), summary = summary || %s "
             "WHERE id=%s AND status IN ('queued','running')",
-            (db.J({"error": message}), run_id),
+            (db.J(detail), run_id),
         )
         run = conn.execute("SELECT project_id FROM runs WHERE id=%s", (run_id,)).fetchone()
         events.emit(
             conn,
             run["project_id"],
             "run.completed",
-            {"run_id": str(run_id), "status": "failed", "error": message},
+            {"run_id": str(run_id), "status": "failed", **detail},
         )
 
 
@@ -164,6 +166,12 @@ def execute_run(run_id) -> None:
             stored = _stored_results(conn, run_id, {p[0]["id"] for p in chunk})
         if st == "cancelled":
             return
+        try:
+            # Stop before judge calls once the cap is reached. Results scored so far stay stored
+            # and a resume skips them (003 idempotency), so nothing is paid for twice.
+            spend.check(pid)
+        except spend.SpendCapExceeded as exc:
+            return _fail_run(run_id, exc.message, "spend_cap_exceeded")
         ev_ids = {row["id"] for row, _ in built}
 
         fetched: dict[tuple, Any] = {}
@@ -274,14 +282,22 @@ def execute_run(run_id) -> None:
                     new_obs,
                 )
             if out_rows:
-                conn.cursor().executemany(
-                    "INSERT INTO eval_results (project_id, run_id, item_id, epoch, evaluator_id, label, score, "
-                    "explanation, gating, cost_usd, latency_ms, metadata) VALUES "
-                    "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
-                    "ON CONFLICT (run_id, item_id, epoch, evaluator_id) "
-                    "WHERE run_id IS NOT NULL AND item_id IS NOT NULL DO NOTHING",
-                    out_rows,
-                )
+                # Bill only the rows this transaction really inserted: a twin job that lost the
+                # ON CONFLICT race (or a replayed chunk) must not count the same call twice.
+                inserted_cost = 0.0
+                for row_values in out_rows:
+                    got = conn.execute(
+                        "INSERT INTO eval_results (project_id, run_id, item_id, epoch, evaluator_id, "
+                        "label, score, explanation, gating, cost_usd, latency_ms, metadata) VALUES "
+                        "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+                        "ON CONFLICT (run_id, item_id, epoch, evaluator_id) "
+                        "WHERE run_id IS NOT NULL AND item_id IS NOT NULL DO NOTHING "
+                        "RETURNING cost_usd",
+                        row_values,
+                    ).fetchone()
+                    if got:
+                        inserted_cost += got["cost_usd"]
+                spend.record(conn, pid, inserted_cost)
             conn.execute(
                 "UPDATE runs SET summary = summary || %s WHERE id=%s",
                 (

@@ -163,7 +163,7 @@ Use the GitHub Action `ci/action` (see `ci/examples/github-workflow.yml`), the `
 
 ## 7. Webhooks
 
-Per project, events `run.completed`, `gate.decided`, `recommendation.created`. Each delivery is signed:
+Per project, events `run.completed`, `gate.decided`, `recommendation.created`, `spend.threshold`. Each delivery is signed:
 `X-EvalPlane-Signature` is the hex HMAC-SHA256 of the **raw request body** keyed with your webhook secret (an optional `sha256=` prefix is tolerated by the SDK helpers).
 Verify before parsing, compare in constant time, reject if invalid. Deliveries are retried (up to 5 attempts, exponential backoff), so handlers must be idempotent.
 
@@ -200,6 +200,16 @@ Token bucket per API key (`EVALPLANE_RATE_LIMIT_PER_MIN`). Exceeding it returns 
 (both SDKs do, up to 3 retries) and batch writes (traces <=500, dataset items <=1000). Always send `Idempotency-Key` on writes you retry; the SDKs add it automatically and reuse it across retries.
 Every response has `X-Request-ID`; quote it in support requests.
 
+### Monthly spending cap
+
+Judge spend (runs, online evaluation, calibration, `/v1/evaluate`) is counted per project per UTC calendar month. `GET /v1/projects/me` returns `spend: {month, used_usd, cap_usd}`.
+An admin sets the cap with `PUT /v1/projects/me/spend-cap {"cap_usd": 50}` (`null` removes it); `EVALPLANE_DEFAULT_SPEND_CAP_USD` sets it for newly created projects. No cap means no limit.
+At the cap, creating or completing a run, calibrating and `/v1/evaluate` return `402 spend_cap_exceeded`; a run in progress stops as `failed` with `summary.reason = "spend_cap_exceeded"`
+and keeps its scored results. After raising the cap, `POST /v1/runs/{id}/resume` finishes it without re-evaluating scored cells. Online evaluation of new traces is skipped while capped.
+A `spend.threshold` webhook fires once when the month crosses 80% of the cap.
+Spend is not reserved up front, so it can overshoot the cap by the work already in flight: at most one chunk (32 item-epochs x evaluators) per running run, one calibration, one trace evaluation,
+or one `/v1/evaluate` call per concurrent worker or request. Only evaluator (judge) cost counts; the cost your own system reports in `observation.usage` does not.
+
 ## 11. Errors
 
 ```json
@@ -213,6 +223,7 @@ Every response has `X-Request-ID`; quote it in support requests.
 | 403 | `forbidden` (role too low, loosening needs admin, sealed dataset) | no |
 | 404 | `not_found` | no |
 | 409 | `conflict`, `idempotency_conflict` (same key, different body), `dataset_frozen` | no |
+| 402 | `spend_cap_exceeded` (`details`: `used`, `cap`, `month`) | no, until the cap is raised or the month rolls over |
 | 429 | `rate_limited` | yes, after `Retry-After` |
 | 5xx | `internal_error`, `unavailable`, `judge_unavailable` | yes, with backoff |
 

@@ -75,7 +75,7 @@ def claim(worker: str) -> dict | None:
         ).fetchone()
 
 
-def finish(job: dict, error: str | None = None) -> None:
+def finish(job: dict, error: str | None = None, permanent: bool = False) -> None:
     with db.tx() as conn:
         if error is None:
             conn.execute(
@@ -83,7 +83,7 @@ def finish(job: dict, error: str | None = None) -> None:
                 "locked_by=NULL, locked_at=NULL WHERE id=%s",
                 (job["id"],),
             )
-        elif job["attempts"] >= MAX_ATTEMPTS:
+        elif permanent or job["attempts"] >= MAX_ATTEMPTS:
             conn.execute(
                 "UPDATE jobs SET status='failed', error=%s, finished_at=now(), "
                 "locked_by=NULL, locked_at=NULL WHERE id=%s",
@@ -203,7 +203,10 @@ def process_one(worker: str | None = None) -> bool:
         finish(job)
     except Exception as exc:  # noqa: BLE001
         log.exception("job %s (%s) failed attempt %s", job["id"], job["kind"], job["attempts"])
-        finish(job, f"{type(exc).__name__}: {exc}")
+        # an error flagged `permanent` (e.g. the spending cap) would only fail again: no retries
+        finish(
+            job, f"{type(exc).__name__}: {exc}", permanent=bool(getattr(exc, "permanent", False))
+        )
     return True
 
 

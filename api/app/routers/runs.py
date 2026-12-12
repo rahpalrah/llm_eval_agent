@@ -8,7 +8,7 @@ from app import audit, auth, db, schemas
 from app.errors import ApiError, forbidden, not_found
 from app.idempotency import Idem, IdemDep
 from app.routers._util import COMMON_RESPONSES, Cursor, Limit, as_uuid, get_or_404
-from app.services import jobs, otel_export, target_client
+from app.services import jobs, otel_export, spend, target_client
 
 router = APIRouter(prefix="/v1/runs", tags=["Runs"], responses=COMMON_RESPONSES)
 
@@ -110,6 +110,8 @@ def create(
             if body.baseline_run_id:
                 get_or_404("runs", p.project_id, body.baseline_run_id, "Baseline run", conn)
             client_driven = body.observations is None and body.target is None
+            if not client_driven:
+                spend.check(p.project_id, conn=conn)
             cfg = {
                 "evaluator_ids": [str(e) for e in body.evaluator_ids],
                 "short_circuit": body.short_circuit,
@@ -311,6 +313,7 @@ def complete(run_id: str, p: auth.Principal = Depends(auth.OPERATOR)):
         ).fetchone()["n"]
         if n == 0:
             raise ApiError(422, "no_observations", "Push observations before completing")
+        spend.check(p.project_id, conn=conn)
         new = conn.execute(
             "UPDATE runs SET status='queued', config = config || '{\"client_driven\": false}'::jsonb "
             "WHERE id=%s RETURNING *",
@@ -319,6 +322,37 @@ def complete(run_id: str, p: auth.Principal = Depends(auth.OPERATOR)):
         jobs.enqueue(conn, "run.execute", {"run_id": str(run["id"])}, p.project_id)
         audit.log(
             conn, p.project_id, p.actor, "run.complete", "run", run["id"], None, {"observations": n}
+        )
+    return new
+
+
+@router.post(
+    "/{run_id}/resume",
+    response_model=schemas.RunOut,
+    status_code=202,
+    summary="Resume a run that stopped at the monthly spending cap",
+    description="Only for runs that failed with reason `spend_cap_exceeded`. Cells already scored "
+    "are kept and not evaluated (or paid for) again. Refused with `402` while the project is "
+    "still at its cap.",
+)
+def resume(run_id: str, p: auth.Principal = Depends(auth.OPERATOR)):
+    with db.tx() as conn:
+        run = _run_with_sealed(p.project_id, run_id, conn)
+        _guard(run, p)
+        if (
+            run["status"] != "failed"
+            or (run["summary"] or {}).get("reason") != "spend_cap_exceeded"
+        ):
+            raise ApiError(409, "conflict", "Only a run stopped by the spending cap can be resumed")
+        spend.check(p.project_id, conn=conn)
+        new = conn.execute(
+            "UPDATE runs SET status='queued', finished_at=NULL, "
+            "summary = summary - 'reason' - 'error' WHERE id=%s RETURNING *",
+            (run["id"],),
+        ).fetchone()
+        jobs.enqueue(conn, "run.execute", {"run_id": str(run["id"])}, p.project_id)
+        audit.log(
+            conn, p.project_id, p.actor, "run.resume", "run", run["id"], {"status": "failed"}, None
         )
     return new
 
