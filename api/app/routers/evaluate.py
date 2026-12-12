@@ -6,6 +6,7 @@ from app import auth, db, schemas
 from app.errors import ApiError
 from app.routers._util import COMMON_RESPONSES
 from app.services import engine_adapter as ea
+from app.services import spend
 
 router = APIRouter(prefix="/v1", tags=["Evaluate"], responses=COMMON_RESPONSES)
 GUARDRAIL_BUDGET_MS = 200.0
@@ -25,6 +26,8 @@ def evaluate(
     p: auth.Principal = Depends(auth.OPERATOR),
 ):
     t0 = time.perf_counter()
+    if mode == "full":  # guardrail mode is deterministic L1 only: never paid for, never blocked
+        spend.check(p.project_id)
     entries = []
     for i, e in enumerate(body.evaluators):
         if isinstance(e, schemas.EvaluatorSpec):
@@ -78,6 +81,10 @@ def evaluate(
         GUARDRAIL_BUDGET_MS if mode == "guardrail" else None,
     )
     results = [r for _, r in out]
+    paid = sum(r.get("cost_usd") or 0 for r in results)
+    if paid > 0:
+        with db.tx() as conn:
+            spend.record(conn, p.project_id, paid)
     passed = not any(r["gating"] and r["label"] in ("fail", "error") for r in results)
     return {
         "results": results,

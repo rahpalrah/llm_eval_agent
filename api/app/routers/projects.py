@@ -7,7 +7,7 @@ from app import audit, auth, crypto, db, schemas
 from app.errors import ApiError, not_found
 from app.idempotency import Idem, IdemDep
 from app.routers._util import COMMON_RESPONSES, Cursor, Limit, as_uuid
-from app.services import target_client
+from app.services import spend, target_client
 
 router = APIRouter(prefix="/v1", tags=["Projects"], responses=COMMON_RESPONSES)
 
@@ -36,11 +36,20 @@ def create_project(
             "Valid EVALPLANE_BOOTSTRAP_TOKEN required",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    settings = dict(body.settings)
+    if spend.CAP_KEY in settings:
+        cap = settings[spend.CAP_KEY]
+        if cap is not None and spend.parse_cap(cap) is None:
+            raise ApiError(
+                422, "validation_error", f"settings.{spend.CAP_KEY} must be a number >= 0 or null"
+            )
+    elif (default := spend.default_cap()) is not None:
+        settings[spend.CAP_KEY] = default
     key, prefix, key_hash = auth.generate_key()
     with db.tx() as conn:
         proj = conn.execute(
             "INSERT INTO projects (name, settings) VALUES (%s,%s) RETURNING *",
-            (body.name, db.J(body.settings)),
+            (body.name, db.J(settings)),
         ).fetchone()
         k = conn.execute(
             "INSERT INTO api_keys (project_id, name, prefix, key_hash, role) "
@@ -66,7 +75,38 @@ def me(p: auth.Principal = Depends(auth.authenticate)):
             "events": hook.get("events"),
             "secret_set": bool(hook.get("secret_enc")),
         }
-    return {**row, "settings": settings, "role": p.role}
+    return {**row, "settings": settings, "role": p.role, "spend": spend.status(p.project_id)}
+
+
+@router.put(
+    "/projects/me/spend-cap",
+    response_model=schemas.SpendOut,
+    summary="Set or clear the monthly spending cap (admin)",
+    description="Judge spend is counted per UTC calendar month. At the cap, new runs, calibrations "
+    "and synchronous evaluations are refused with `402 spend_cap_exceeded`, and a run in progress "
+    "stops as `failed` (reason `spend_cap_exceeded`; resume it with `POST /v1/runs/{id}/resume`). "
+    "`null` removes the cap.",
+)
+def put_spend_cap(body: schemas.SpendCapSet, p: auth.Principal = Depends(auth.ADMIN)):
+    with db.tx() as conn:
+        row = conn.execute(
+            "SELECT settings FROM projects WHERE id=%s FOR UPDATE", (p.project_id,)
+        ).fetchone()
+        settings = dict(row["settings"] or {})
+        old = settings.get(spend.CAP_KEY)
+        settings[spend.CAP_KEY] = body.cap_usd
+        conn.execute("UPDATE projects SET settings=%s WHERE id=%s", (db.J(settings), p.project_id))
+        audit.log(
+            conn,
+            p.project_id,
+            p.actor,
+            "spend_cap.set",
+            "project",
+            p.project_id,
+            {"cap_usd": old},
+            {"cap_usd": body.cap_usd},
+        )
+        return spend.status(p.project_id, conn=conn)
 
 
 @router.put(

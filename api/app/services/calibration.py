@@ -10,7 +10,7 @@ from typing import Any
 from app import db
 from app.errors import ApiError
 from app.services import engine_adapter as ea
-from app.services import jobs
+from app.services import jobs, spend
 from app.services.otlp_map import trace_to_case_obs
 
 DEFAULT_TARGETS = {"kappa": 0.6, "tpr": 0.8, "tnr": 0.8}
@@ -76,6 +76,7 @@ def calibrate(
         prior = db.fetchone("SELECT * FROM calibrations WHERE job_id=%s", (job_id,))
         if prior:
             return prior
+    spend.check(project_id)
     targets = {**DEFAULT_TARGETS, **(targets or {})}
     with db.tx() as conn:
         ev = conn.execute(
@@ -114,17 +115,21 @@ def calibrate(
     spec["params"] = {k: v for k, v in spec["params"].items() if k != "applies_to"}
     evaluator = ea.build(spec)
     ctx = ea.make_context()
-    pairs, errors, unresolved = [], 0, 0
+    pairs, errors, unresolved, paid = [], 0, 0, 0.0
     for lab, case_d, obs_d in resolved:
         if case_d is None:
             unresolved += 1
             continue
         res = ea.safe_evaluate(evaluator, ea.make_case(case_d), ea.make_observation(obs_d), ctx)
+        paid += float(getattr(res, "cost_usd", 0) or 0)
         if res.label in ("pass", "fail"):
             pairs.append((bool(lab["human_label"]), res.label == "pass"))
         else:
             errors += 1
     if not pairs:
+        if paid:
+            with db.tx() as conn:
+                spend.record(conn, project_id, paid)
         raise ApiError(
             422,
             "no_usable_labels",
@@ -161,8 +166,10 @@ def calibrate(
                 job_id,
             ),
         ).fetchone()
-        if row is None:  # a concurrent twin of this job stored it first
+        if row is None:  # a concurrent twin of this job stored it first (and was billed for it)
             row = conn.execute("SELECT * FROM calibrations WHERE job_id=%s", (job_id,)).fetchone()
+        else:
+            spend.record(conn, project_id, paid)
     return row
 
 

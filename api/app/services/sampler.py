@@ -11,7 +11,7 @@ from fastapi.encoders import jsonable_encoder
 
 from app import db
 from app.services import engine_adapter as ea
-from app.services import jobs, otel_export
+from app.services import jobs, otel_export, spend
 from app.services.otlp_map import trace_to_case_obs
 
 log = logging.getLogger("evalplane.sampler")
@@ -104,9 +104,16 @@ def process_new_traces(limit: int = 500, rng: Any = None) -> dict:
                 "SELECT id, settings FROM projects WHERE id = ANY(%s::uuid[])", (pids,)
             ):
                 settings[p["id"]] = p["settings"] or {}
+        capped: dict[Any, bool] = {}  # per project, checked once per batch
         for t in traces:
             stats["seen"] += 1
             pid, fb = t["project_id"], t["feedback"] or {}
+            if pid not in capped:
+                try:
+                    spend.check(pid, conn=conn)
+                    capped[pid] = False
+                except spend.SpendCapExceeded:
+                    capped[pid] = True
             rules = [r for r in rules_by_project[pid] if matches(r["filters"], t)]
             ev_ids: list[str] = []
             reasons = []
@@ -116,6 +123,8 @@ def process_new_traces(limit: int = 500, rng: Any = None) -> dict:
             else:
                 picked = [r for r in rules if rng.random() < r["sample_rate"]]
                 ev_ids = _rule_evaluators(picked)
+            if ev_ids and capped[pid]:
+                ev_ids = []  # at the spending cap: keep the trace and the human queue, skip the judge
             if ev_ids:
                 jobs.enqueue(
                     conn,
@@ -147,6 +156,12 @@ def evaluate_trace(payload: dict) -> int:
     with db.tx() as conn:
         t = conn.execute("SELECT * FROM traces WHERE id=%s", (payload["trace_id"],)).fetchone()
         if not t:
+            return 0
+        try:
+            spend.check(t["project_id"], conn=conn)
+        except spend.SpendCapExceeded:
+            # Online evaluation is best effort: skip rather than retry a job that cannot succeed.
+            log.warning("online evaluation skipped, spend cap reached project=%s", t["project_id"])
             return 0
         rows = conn.execute(
             "SELECT * FROM evaluators WHERE project_id=%s AND id = ANY(%s::uuid[]) "
@@ -193,6 +208,7 @@ def evaluate_trace(payload: dict) -> int:
                 for row, res in results
             ],
         )
+        spend.record(conn, t["project_id"], sum(res["cost_usd"] or 0 for _, res in results))
     span = (t["root_span"] or {}).get("span_id")
     otel_export.export_results([(res, t["trace_id"], span) for _, res in results])
     return len(results)

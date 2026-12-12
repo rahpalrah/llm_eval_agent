@@ -199,4 +199,33 @@ resource jobFailureAlert 'Microsoft.Insights/scheduledQueryRules@2023-03-15-prev
   }
 }
 
+// A project reached its monthly spending cap (API and worker log `spend_cap_exceeded project=...`
+// whenever a request, run, calibration or online evaluation is refused for it).
+resource spendCapAlert 'Microsoft.Insights/scheduledQueryRules@2023-03-15-preview' = {
+  name: '${appPrefix}-spend-cap-reached'
+  location: location
+  properties: {
+    displayName: '${appPrefix} project reached its spending cap'
+    description: 'A project hit its monthly spending cap and work for it is being refused (402 spend_cap_exceeded).'
+    enabled: true
+    severity: 3
+    evaluationFrequency: 'PT15M'
+    windowSize: 'PT15M'
+    scopes: [logAnalyticsId]
+    criteria: {
+      allOf: [
+        {
+          query: 'ContainerAppConsoleLogs_CL | where TimeGenerated > ago(15m) | extend app = column_ifexists("ContainerAppName_s", ""), msg = column_ifexists("Log_s", "") | where app in ("${apiName}", "${workerName}") and msg has "spend_cap_exceeded"'
+          timeAggregation: 'Count'
+          operator: 'GreaterThan'
+          threshold: 0
+          failingPeriods: { numberOfEvaluationPeriods: 1, minFailingPeriodsToAlert: 1 }
+        }
+      ]
+    }
+    autoMitigate: true
+    actions: { actionGroups: empty(actionGroupId) ? [] : [actionGroupId] }
+  }
+}
+
 output actionGroupId string = actionGroupId
