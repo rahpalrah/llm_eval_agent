@@ -60,6 +60,8 @@ python tests/deployment_smoke.py --base-url http://127.0.0.1:8000 --api-key <key
 
 LLM judges need a provider. Azure OpenAI is the default (`AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_DEFAULT_DEPLOYMENT`, and a key or managed identity); OpenAI-compatible and Anthropic providers are also available. All environment variables are listed in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#configuration-env).
 
+Need a key for a hosted instance, or a fresh local setup? See [docs/GETTING_ACCESS.md](docs/GETTING_ACCESS.md).
+
 ## Deploy
 
 Azure Container Apps with PostgreSQL Flexible Server, Key Vault and Log Analytics, defined in Bicep. Releases are revision-based with smoke tests and automatic rollback. See [infra/README.md](infra/README.md).
