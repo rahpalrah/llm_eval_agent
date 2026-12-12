@@ -29,6 +29,8 @@ class Settings:
     oidc_role_claim: str
     max_body_bytes: int = 16 * 1024 * 1024
     key_default_ttl_days: int | None = None  # None = keys never expire
+
+    default_spend_cap_usd: float | None = None
     extra: dict = field(default_factory=dict)
 
     @property
@@ -42,6 +44,15 @@ def _positive_int_or_none(name: str) -> int | None:
     except ValueError:
         return None
     return value if value > 0 else None
+
+
+def _usd(name: str) -> float | None:
+    """A non-negative dollar amount, or None when unset or unusable."""
+    try:
+        value = float(os.environ.get(name, "").strip())
+    except ValueError:
+        return None
+    return value if value >= 0 else None
 
 
 def get_settings() -> Settings:
@@ -66,4 +77,5 @@ def get_settings() -> Settings:
         oidc_project_claim=os.environ.get("EVALPLANE_OIDC_PROJECT_CLAIM", "evalplane_project"),
         oidc_role_claim=os.environ.get("EVALPLANE_OIDC_ROLE_CLAIM", "evalplane_role"),
         key_default_ttl_days=_positive_int_or_none("EVALPLANE_KEY_DEFAULT_TTL_DAYS"),
+        default_spend_cap_usd=_usd("EVALPLANE_DEFAULT_SPEND_CAP_USD"),
     )

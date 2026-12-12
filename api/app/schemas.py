@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -43,10 +43,25 @@ class ProjectCreate(BaseModel):
     settings: dict = Field(default_factory=dict)
 
 
+class SpendOut(BaseModel):
+    month: date = Field(description="UTC calendar month the spend covers (first day)")
+    used_usd: float
+    cap_usd: float | None = Field(None, description="Monthly cap; null = no cap")
+
+
+class SpendCapSet(BaseModel):
+    cap_usd: float | None = Field(
+        None, ge=0, description="Monthly spending cap in USD; null removes the cap"
+    )
+
+
 class ProjectOut(Out):
     id: UUID
     name: str
     settings: dict = {}
+    spend: SpendOut | None = Field(
+        None, description="Month-to-date judge spend and the monthly cap (calling project only)"
+    )
     created_at: datetime
 
 
@@ -59,8 +74,15 @@ class ProjectCreated(BaseModel):
 class WebhookConfig(BaseModel):
     url: str = Field(examples=["https://hooks.example.com/evalplane"])
     secret: str | None = Field(None, min_length=8, description="HMAC secret; stored encrypted")
-    events: list[Literal["run.completed", "gate.decided", "recommendation.created"]] = Field(
-        default_factory=lambda: ["run.completed", "gate.decided", "recommendation.created"]
+    events: list[
+        Literal["run.completed", "gate.decided", "recommendation.created", "spend.threshold"]
+    ] = Field(
+        default_factory=lambda: [
+            "run.completed",
+            "gate.decided",
+            "recommendation.created",
+            "spend.threshold",
+        ]
     )
 
 
