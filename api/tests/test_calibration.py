@@ -1,3 +1,5 @@
+import uuid
+
 import pytest
 from app.services import jobs
 
@@ -179,3 +181,28 @@ def test_calibration_ignores_applies_to_scope(proj):
     cal = proj.post(f"/v1/evaluators/{ev['id']}/calibrate?wait=true", {"split": "dev"})
     assert cal.status_code == 201, cal.text
     assert cal.json()["metrics"]["n"] == 16 and cal.json()["passed"] is True
+
+
+def test_reclaimed_calibration_job_records_one_calibration(proj):
+    from app import db
+
+    ev = make_evaluator(proj, "dupcal", "l3.binary_judge", JUDGE)
+    proj.post("/v1/calibration/labels", {"labels": labels(ev["id"], flip=0)})
+    job = {
+        "id": str(uuid.uuid4()),
+        "project_id": proj.id,
+        "payload": {"evaluator_id": ev["id"], "split": "dev"},
+    }
+    from app.services import calibration
+
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO jobs (id, project_id, kind) VALUES (%s,%s,'calibration.run')",
+            (job["id"], proj.id),
+        )
+    calibration.handle(job)
+    calibration.handle(job)  # the job is re-claimed and runs again
+    n = db.fetchone("SELECT count(*) AS n FROM calibrations WHERE evaluator_id=%s", (ev["id"],))[
+        "n"
+    ]
+    assert n == 1

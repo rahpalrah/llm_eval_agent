@@ -41,6 +41,31 @@ def load_secret_headers(conn, project_id, ref: str | None) -> dict:
     return json.loads(crypto.decrypt(row["value_enc"]))
 
 
+RESULT_COLS = "label, score, explanation, gating, cost_usd, latency_ms, metadata"
+
+
+def _stored_results(conn, run_id, item_ids) -> dict[tuple, dict[Any, dict]]:
+    """Already-scored results of this run, {(item_id, epoch): {evaluator_id: result}}.
+
+    A job that is re-claimed (lock timeout) or run by two replicas must not re-spend judge calls
+    or store a second copy, so every chunk first looks at what the run already holds.
+    """
+    out: dict[tuple, dict[Any, dict]] = defaultdict(dict)
+    for r in conn.execute(
+        f"SELECT item_id, epoch, evaluator_id, {RESULT_COLS} FROM eval_results "
+        "WHERE run_id=%s AND item_id = ANY(%s::uuid[])",
+        (run_id, list(item_ids)),
+    ):
+        out[(r["item_id"], r["epoch"])][r["evaluator_id"]] = {
+            k: r[k] for k in RESULT_COLS.split(", ")
+        }
+    return out
+
+
+def _scored(stored: dict, pair: tuple, ev_ids: set) -> bool:
+    return ev_ids <= set(stored.get((pair[0]["id"], pair[1]), {}))
+
+
 def _fail_run(run_id, message: str) -> None:
     with db.tx() as conn:
         conn.execute(
@@ -136,11 +161,18 @@ def execute_run(run_id) -> None:
         chunk = pairs[start : start + CHUNK]
         with db.tx() as conn:
             st = conn.execute("SELECT status FROM runs WHERE id=%s", (run_id,)).fetchone()["status"]
+            stored = _stored_results(conn, run_id, {p[0]["id"] for p in chunk})
         if st == "cancelled":
             return
+        ev_ids = {row["id"] for row, _ in built}
+
         fetched: dict[tuple, Any] = {}
         if target:
-            need = [p for p in chunk if (p[0]["id"], p[1]) not in supplied]
+            need = [
+                p
+                for p in chunk
+                if (p[0]["id"], p[1]) not in supplied and not _scored(stored, p, ev_ids)
+            ]
             with concurrent.futures.ThreadPoolExecutor(
                 max_workers=int(cfg.get("concurrency", 4))
             ) as pool:
@@ -165,6 +197,20 @@ def execute_run(run_id) -> None:
                 else:
                     obs = got
                     new_obs.append((pid, run_id, item["id"], epoch, db.J(jsonable_encoder(obs))))
+            if _scored(stored, (item, epoch), ev_ids):
+                # already scored (reclaimed or duplicated job): reuse the stored results, make no
+                # evaluator call and store nothing, but still count them in the summary
+                have = stored[key]
+                results = [(row, have[row["id"]]) for row, _ in built]
+                if obs is not None:
+                    obs_costs.append(float((obs.get("usage") or {}).get("cost_usd") or 0))
+                    if (obs.get("usage") or {}).get("latency_ms") is not None:
+                        latencies.append(float(obs["usage"]["latency_ms"]))
+                elif target and str(results[0][1]["explanation"]).startswith("target call failed"):
+                    target_errors += 1
+                for row, res in results:
+                    records.append({"item": item["id"], "epoch": epoch, "row": row, "res": res})
+                continue
             if obs is None and fetch_err is None:
                 missing.append(f"{item['external_id']}#{epoch}")
                 continue
@@ -231,7 +277,9 @@ def execute_run(run_id) -> None:
                 conn.cursor().executemany(
                     "INSERT INTO eval_results (project_id, run_id, item_id, epoch, evaluator_id, label, score, "
                     "explanation, gating, cost_usd, latency_ms, metadata) VALUES "
-                    "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                    "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+                    "ON CONFLICT (run_id, item_id, epoch, evaluator_id) "
+                    "WHERE run_id IS NOT NULL AND item_id IS NOT NULL DO NOTHING",
                     out_rows,
                 )
             conn.execute(

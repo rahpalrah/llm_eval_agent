@@ -68,7 +68,14 @@ def _num(x: Any) -> float | None:
     return None if x is None or (isinstance(x, float) and math.isnan(x)) else float(x)
 
 
-def calibrate(project_id, evaluator_id, split: str, targets: dict | None) -> dict:
+def calibrate(
+    project_id, evaluator_id, split: str, targets: dict | None, job_id: str | None = None
+) -> dict:
+    """job_id makes the call idempotent: a re-claimed job returns its earlier calibration."""
+    if job_id:
+        prior = db.fetchone("SELECT * FROM calibrations WHERE job_id=%s", (job_id,))
+        if prior:
+            return prior
     targets = {**DEFAULT_TARGETS, **(targets or {})}
     with db.tx() as conn:
         ev = conn.execute(
@@ -140,14 +147,32 @@ def calibrate(project_id, evaluator_id, split: str, targets: dict | None) -> dic
     )
     with db.tx() as conn:
         row = conn.execute(
-            "INSERT INTO calibrations (project_id, evaluator_id, evaluator_version, split, metrics, passed, targets) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING *",
-            (project_id, evaluator_id, ev["version"], split, db.J(metrics), passed, db.J(targets)),
+            "INSERT INTO calibrations (project_id, evaluator_id, evaluator_version, split, metrics, "
+            "passed, targets, job_id) VALUES (%s,%s,%s,%s,%s,%s,%s,%s) "
+            "ON CONFLICT (job_id) WHERE job_id IS NOT NULL DO NOTHING RETURNING *",
+            (
+                project_id,
+                evaluator_id,
+                ev["version"],
+                split,
+                db.J(metrics),
+                passed,
+                db.J(targets),
+                job_id,
+            ),
         ).fetchone()
+        if row is None:  # a concurrent twin of this job stored it first
+            row = conn.execute("SELECT * FROM calibrations WHERE job_id=%s", (job_id,)).fetchone()
     return row
 
 
 @jobs.handler("calibration.run")
 def handle(job: dict) -> None:
     p = job["payload"]
-    calibrate(job["project_id"], p["evaluator_id"], p.get("split", "dev"), p.get("targets"))
+    calibrate(
+        job["project_id"],
+        p["evaluator_id"],
+        p.get("split", "dev"),
+        p.get("targets"),
+        job_id=str(job["id"]),
+    )

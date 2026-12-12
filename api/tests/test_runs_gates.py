@@ -438,3 +438,120 @@ def test_summary_per_evaluator_pass_k_from_epochs(setup):
     # the combined (all gating evaluators) fields are still present
     assert set(s["pass_hat_k"]) == {"1", "2", "3", "4"}
     assert set(s["pass_at_k"]) == {"1", "2", "3", "4"}
+
+
+def _result_keys(run_id):
+    from app import db
+
+    return [
+        (r["item_id"], r["epoch"], r["evaluator_id"])
+        for r in db.fetchall(
+            "SELECT item_id, epoch, evaluator_id FROM eval_results WHERE run_id=%s", (run_id,)
+        )
+    ]
+
+
+def test_reclaimed_run_job_does_not_duplicate_results(setup, monkeypatch):
+    """A second replica re-running the same run (lock reclaim) stores one result per
+    (item, epoch, evaluator), spends no new evaluator calls, and leaves the summary unchanged."""
+    from app.services import engine_adapter as ea
+    from app.services import runner
+
+    p, ds, em, pii = setup
+    r = p.post(
+        "/v1/runs",
+        {
+            "dataset_id": ds["id"],
+            "evaluator_ids": [em["id"], pii["id"]],
+            "epochs": 2,
+            "observations": correct(0) + correct(1, wrong=("q4",)),
+        },
+    ).json()
+    first = finish(p, r["id"])
+    assert first["status"] == "succeeded"
+    assert len(_result_keys(r["id"])) == 16
+
+    # simulate the reclaimed job: the handler runs again for the same (finished) run, and a
+    # mid-flight duplicate: the run is back in 'running' with all results already stored
+    from app import db
+
+    db.execute("UPDATE runs SET status='queued' WHERE id=%s", (r["id"],))
+    calls = []
+    real = ea.run_cascade
+    monkeypatch.setattr(ea, "run_cascade", lambda *a, **k: calls.append(1) or real(*a, **k))
+    runner.execute_run(r["id"])
+    db.execute("UPDATE runs SET status='queued' WHERE id=%s", (r["id"],))
+    runner.execute_run(r["id"])
+
+    keys = _result_keys(r["id"])
+    assert len(keys) == 16 and len(set(keys)) == 16
+    assert calls == [], "already-scored cells must not be re-evaluated"
+    again = p.get(f"/v1/runs/{r['id']}").json()
+    assert again["status"] == "succeeded"
+    for k in ("n_results", "pass_all_rate", "pass_hat_k", "n_items", "epochs"):
+        assert again["summary"][k] == first["summary"][k], k
+    assert again["summary"]["evaluators"]["em"]["n"] == 8
+    assert again["summary"]["cost_usd"] == first["summary"]["cost_usd"]
+    assert len(p.get(f"/v1/runs/{r['id']}/results?limit=200").json()["data"]) == 16
+
+
+def test_partially_scored_run_only_evaluates_missing_cells(setup, monkeypatch):
+    from app import db
+    from app.services import engine_adapter as ea
+    from app.services import runner
+
+    p, ds, em, pii = setup
+    r = p.post(
+        "/v1/runs",
+        {
+            "dataset_id": ds["id"],
+            "evaluator_ids": [em["id"], pii["id"]],
+            "observations": correct(0),
+        },
+    ).json()
+    first = finish(p, r["id"])
+    # lose the results of one item (as if the first worker died before committing that chunk)
+    db.execute(
+        "DELETE FROM eval_results WHERE run_id=%s AND item_id=(SELECT id FROM dataset_items "
+        "WHERE external_id='q1' AND dataset_version_id=(SELECT dataset_version_id FROM runs WHERE id=%s))",
+        (r["id"], r["id"]),
+    )
+    db.execute("UPDATE runs SET status='queued' WHERE id=%s", (r["id"],))
+    calls = []
+    real = ea.run_cascade
+    monkeypatch.setattr(ea, "run_cascade", lambda *a, **k: calls.append(1) or real(*a, **k))
+    runner.execute_run(r["id"])
+    assert len(calls) == 1
+    assert len(set(_result_keys(r["id"]))) == len(_result_keys(r["id"])) == 8
+    again = p.get(f"/v1/runs/{r['id']}").json()
+    assert again["summary"]["n_results"] == first["summary"]["n_results"] == 8
+    assert again["summary"]["pass_all_rate"] == first["summary"]["pass_all_rate"]
+
+
+def test_unique_index_rejects_duplicate_run_results(setup):
+    import psycopg
+    from app import db
+
+    p, ds, em, pii = setup
+    r = p.post(
+        "/v1/runs",
+        {"dataset_id": ds["id"], "evaluator_ids": [em["id"]], "observations": correct(0)},
+    ).json()
+    finish(p, r["id"])
+    with pytest.raises(psycopg.errors.UniqueViolation), db.tx() as conn:
+        conn.execute(
+            "INSERT INTO eval_results (project_id, run_id, item_id, epoch, evaluator_id, label) "
+            "SELECT project_id, run_id, item_id, epoch, evaluator_id, label FROM eval_results "
+            "WHERE run_id=%s LIMIT 1",
+            (r["id"],),
+        )
+    # trace/online results (run_id NULL) are not constrained by the run-result key
+    with db.tx() as conn:
+        row = conn.execute(
+            "SELECT * FROM eval_results WHERE run_id=%s LIMIT 1", (r["id"],)
+        ).fetchone()
+        for _ in range(2):
+            conn.execute(
+                "INSERT INTO eval_results (project_id, evaluator_id, label) VALUES (%s,%s,'pass')",
+                (row["project_id"], row["evaluator_id"]),
+            )
