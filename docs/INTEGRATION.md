@@ -23,8 +23,23 @@ curl -X POST $EP/v1/projects -H "Authorization: Bearer $BOOTSTRAP" -H 'Content-T
 curl -X POST $EP/v1/api-keys -H "Authorization: Bearer $ADMIN" -d '{"name":"prod-ingest","role":"ingest"}'
 ```
 
-Use one key per service and role, rotate by creating a new key then `DELETE /v1/api-keys/{id}`. Never ship a key to a browser;
-the console keeps yours in `sessionStorage` for the tab only.
+Use one key per service and role. Never ship a key to a browser; the console keeps yours in `sessionStorage` for the tab only.
+
+### Rotating keys
+
+Keys can expire. `POST /v1/api-keys` accepts `expires_in_days` (1-365); when omitted the server default applies
+(`EVALPLANE_KEY_DEFAULT_TTL_DAYS`; unset means the key never expires). Keys list `expires_at` and `rotated_from`.
+
+- An expired key gets `401` with `code: key_expired` (an unknown or revoked key is `unauthorized`).
+- While a key has under 14 days left, every response carries `X-EvalPlane-Key-Expires: <ISO-8601 time>`; alert on it.
+- Rotate with `POST /v1/api-keys/{id}/rotate` (admin, optional body `{"grace_hours": 24}`). It returns a new key
+  (same name and role, shown once) and the old key keeps working for `grace_hours` (default 24; `0` revokes it now).
+  Deploy the new key within the grace window, then the old one lapses by itself. A revoked or expired key cannot be
+  rotated (`409`); create a new one instead.
+
+```bash
+curl -X POST $EP/v1/api-keys/$KEY_ID/rotate -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' -d '{"grace_hours":24}'
+```
 
 ## 2. OpenTelemetry (OTLP) ingest
 
@@ -209,7 +224,7 @@ Every response has `X-Request-ID`; quote it in support requests.
 | Status | Typical `code` *(convention; treat the code as an open set)* | Retry? |
 |---|---|---|
 | 400/422 | `validation_error`, `bad_request` | no |
-| 401 | `unauthorized` | no (fix key) |
+| 401 | `unauthorized`, `key_expired` | no (fix key; rotate if expired) |
 | 403 | `forbidden` (role too low, loosening needs admin, sealed dataset) | no |
 | 404 | `not_found` | no |
 | 409 | `conflict`, `idempotency_conflict` (same key, different body), `dataset_frozen` | no |
